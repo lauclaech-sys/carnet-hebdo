@@ -6,7 +6,7 @@ dist/
 node_modules/
 
 # données locales (base SQLite et photos téléversées)
-data/
+/data/
 
 # environnement
 .env
