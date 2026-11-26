@@ -5,8 +5,8 @@ import node from '@astrojs/node';
 // https://astro.build/config
 export default defineConfig({
   // URL publique du site (balises canoniques, Open Graph, sitemap).
-  // À définir en production via la variable d'environnement SITE_URL.
-  site: process.env.SITE_URL ?? 'http://localhost:4321',
+  // Peut être remplacée via la variable d'environnement SITE_URL (au moment du build).
+  site: process.env.SITE_URL ?? 'https://carnethebdo.com',
 
   // Rendu serveur : nécessaire pour les comptes, la publication et la base de données.
   output: 'server',
