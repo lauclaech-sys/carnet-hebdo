@@ -4,6 +4,7 @@ import Champ from '../components/ui/Champ.astro';
 import ResumeErreurs from '../components/ui/ResumeErreurs.astro';
 import { listerVilles } from '../lib/referentiel';
 import { emailValide, inscrire, normaliserTelephone, ouvrirSession, retourSur, telephoneValide, trouverParIdentifiant } from '../lib/auth';
+import { estHttps } from '../lib/securite';
 import { definirFlash } from '../lib/flash';
 import { texte, type Erreurs } from '../lib/validation';
 
@@ -41,7 +42,7 @@ if (Astro.request.method === 'POST') {
       mot_de_passe: motDePasse,
       ville_id: ville!.id,
     });
-    ouvrirSession(Astro.cookies, id, Astro.url.protocol === 'https:');
+    ouvrirSession(Astro.cookies, id, estHttps(Astro.request, Astro.url));
     definirFlash(Astro.cookies, { type: 'succes', message: `Bienvenue ${v.nom} ! Votre compte est créé.` });
     return Astro.redirect(retour, 303);
   }

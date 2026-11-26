@@ -12,6 +12,10 @@ export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
 
+  // La vérification d'origine d'Astro échoue derrière le proxy de Hostinger :
+  // elle est remplacée par celle de src/lib/securite.ts (appelée dans le middleware).
+  security: { checkOrigin: false },
+
   // Préchargement des liens au survol pour une navigation plus rapide.
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
 

@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Champ from '../components/ui/Champ.astro';
 import Message from '../components/ui/Message.astro';
 import { authentifier, ouvrirSession, retourSur } from '../lib/auth';
+import { estHttps } from '../lib/securite';
 import { definirFlash, lireFlash } from '../lib/flash';
 import { texte } from '../lib/validation';
 
@@ -19,7 +20,7 @@ if (Astro.request.method === 'POST') {
   identifiant = texte(form, 'identifiant', 120);
   const u = await authentifier(identifiant, String(form.get('mot_de_passe') ?? ''));
   if (u) {
-    ouvrirSession(Astro.cookies, u.id, Astro.url.protocol === 'https:');
+    ouvrirSession(Astro.cookies, u.id, estHttps(Astro.request, Astro.url));
     definirFlash(Astro.cookies, { type: 'succes', message: `Bonjour ${u.nom_affiche}, vous êtes connecté.` });
     return Astro.redirect(retour, 303);
   }

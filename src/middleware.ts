@@ -1,12 +1,20 @@
 import { defineMiddleware } from 'astro:middleware';
 import { basePrete } from './lib/db';
 import { COOKIE_SESSION, purgerSessions, utilisateurDeSession } from './lib/auth';
+import { origineAutorisee } from './lib/securite';
 
 /** Pages réservées aux membres connectés. */
 const PRIVEES = ['/publier', '/mon-espace'];
 let dernierepurge = 0;
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
+  if (!origineAutorisee(ctx.request, ctx.url, ctx.site)) {
+    return new Response('Envoi de formulaire refusé : origine non autorisée.', {
+      status: 403,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+
   // Les photos et fichiers statiques n'ont pas besoin de la session.
   if (ctx.url.pathname.startsWith('/_') || ctx.url.pathname.startsWith('/photos/')) return next();
 
