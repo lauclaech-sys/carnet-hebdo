@@ -1,0 +1,89 @@
+---
+/**
+ * Champ de formulaire accessible : libellé visible au-dessus, mention « obligatoire »,
+ * aide et message d'erreur reliés au champ (aria-describedby, aria-invalid).
+ * Le contrôle lui-même est passé en slot, ou généré pour les cas simples.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props {
+  id: string;
+  libelle: string;
+  nom?: string;
+  type?: HTMLAttributes<'input'>['type'];
+  valeur?: string;
+  obligatoire?: boolean;
+  aide?: string;
+  erreur?: string;
+  autocomplete?: string;
+  inputmode?: 'text' | 'numeric' | 'tel' | 'email' | 'url' | 'decimal' | 'search' | 'none';
+  maxlength?: number;
+  minlength?: number;
+  multiligne?: boolean;
+  min?: string;
+  placeholder?: string;
+}
+
+const {
+  id,
+  libelle,
+  nom = id,
+  type = 'text',
+  valeur = '',
+  obligatoire = false,
+  aide,
+  erreur,
+  autocomplete,
+  inputmode,
+  maxlength,
+  minlength,
+  multiligne = false,
+  min,
+  placeholder,
+} = Astro.props;
+
+const decrit = [aide && `${id}-aide`, erreur && `${id}-erreur`].filter(Boolean).join(' ') || undefined;
+const aSlot = Astro.slots.has('default');
+---
+
+<div class="champ">
+  <label for={id}>
+    {libelle}
+    {obligatoire && <span class="obligatoire" aria-hidden="true">*</span>}
+    {obligatoire && <span class="visuellement-cache">(obligatoire)</span>}
+  </label>
+  {aide && <p class="aide" id={`${id}-aide`}>{aide}</p>}
+  {
+    aSlot ? (
+      <slot />
+    ) : multiligne ? (
+      <textarea
+        id={id}
+        name={nom}
+        required={obligatoire}
+        aria-invalid={erreur ? 'true' : undefined}
+        aria-describedby={decrit}
+        maxlength={maxlength}
+        minlength={minlength}
+        placeholder={placeholder}
+      >{valeur}</textarea>
+    ) : (
+      <input
+        id={id}
+        name={nom}
+        type={type}
+        value={valeur}
+        required={obligatoire}
+        aria-invalid={erreur ? 'true' : undefined}
+        aria-describedby={decrit}
+        autocomplete={autocomplete}
+        inputmode={inputmode}
+        maxlength={maxlength}
+        minlength={minlength}
+        min={min}
+        placeholder={placeholder}
+      />
+    )
+  }
+  {erreur && <p class="erreur-champ" id={`${id}-erreur`}>{erreur}</p>}
+</div>

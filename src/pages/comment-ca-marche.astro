@@ -1,0 +1,53 @@
+---
+import PageTexte from '../layouts/PageTexte.astro';
+import { moderationAPriori } from '../lib/moderation';
+---
+
+<PageTexte
+  titre="Comment ça marche ?"
+  description="Publiez, échangez, concluez : comment utiliser Carnet Hebdo pour vos annonces et bons plans au Congo-Brazzaville."
+  chapo="Carnet Hebdo réunit les annonces et les bons plans publiés par les internautes, partout au Congo-Brazzaville."
+>
+  <h2>Consulter</h2>
+  <p>
+    La consultation est libre et gratuite, sans compte. Cherchez par mots-clés, catégorie ou ville, ou choisissez
+    directement votre ville sur la carte de l’accueil.
+  </p>
+
+  <h2>1. Publiez</h2>
+  <ol>
+    <li><a href="/inscription">Créez votre compte</a> avec votre e-mail ou votre numéro de téléphone.</li>
+    <li>Choisissez « Annonce » ou « Bon plan », puis décrivez votre offre : catégorie, titre, description, prix en FCFA, ville et quartier.</li>
+    <li>Ajoutez jusqu’à 5 photos nettes et lumineuses.</li>
+    <li>Choisissez les moyens de contact à afficher : téléphone, WhatsApp, e-mail.</li>
+    <li>Vérifiez l’aperçu, puis publiez.</li>
+  </ol>
+  {
+    moderationAPriori && (
+      <p>Chaque publication est relue par l’équipe avant sa mise en ligne, pour garder un journal fiable.</p>
+    )
+  }
+
+  <h2>2. Échangez</h2>
+  <p>
+    Les personnes intéressées vous contactent directement avec les moyens que vous avez choisis. Enregistrez les
+    annonces qui vous intéressent dans vos favoris pour les retrouver dans « Mon espace ».
+  </p>
+
+  <h2>3. Concluez</h2>
+  <ul>
+    <li>Rencontrez-vous dans un lieu public et fréquenté.</li>
+    <li>Vérifiez le bien ou le service avant de payer.</li>
+    <li>N’envoyez jamais d’argent à l’avance par transfert mobile à un inconnu.</li>
+    <li>Une annonce vous paraît suspecte ? Utilisez le bouton « Signaler l’annonce ».</li>
+  </ul>
+
+  <h2>Gérer vos publications</h2>
+  <p>
+    Dans « Mon espace », modifiez, clôturez ou supprimez vos publications à tout moment, et suivez leur statut :
+    « En attente », « Publiée » ou « Clôturée ». Un bon plan dont la date de fin est dépassée est marqué
+    « Offre expirée » et retiré des listes automatiquement.
+  </p>
+
+  <p><a href="/publier" class="bouton bouton--principal">Publier mon annonce</a></p>
+</PageTexte>

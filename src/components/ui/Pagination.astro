@@ -1,0 +1,112 @@
+---
+import Icone from './Icone.astro';
+
+interface Props {
+  page: number;
+  pages: number;
+  /** URL courante : les filtres de la requête sont conservés. */
+  url: URL;
+}
+
+const { page, pages, url } = Astro.props;
+
+const lien = (n: number) => {
+  const u = new URL(url);
+  if (n <= 1) u.searchParams.delete('page');
+  else u.searchParams.set('page', String(n));
+  return u.pathname + u.search;
+};
+
+// Pages affichées : première, dernière, et deux autour de la page courante.
+const numeros: Array<number | '…'> = [];
+for (let n = 1; n <= pages; n++) {
+  if (n === 1 || n === pages || Math.abs(n - page) <= 1) numeros.push(n);
+  else if (numeros.at(-1) !== '…') numeros.push('…');
+}
+---
+
+{
+  pages > 1 && (
+    <nav class="pagination" aria-label="Pagination des résultats">
+      <ul>
+        <li>
+          {page > 1 ? (
+            <a href={lien(page - 1)} rel="prev" class="pagination__lien">
+              <Icone nom="precedent" />
+              <span>Précédente</span>
+            </a>
+          ) : null}
+        </li>
+        {numeros.map((n) =>
+          n === '…' ? (
+            <li aria-hidden="true" class="pagination__ellipse">…</li>
+          ) : (
+            <li>
+              <a
+                href={lien(n)}
+                class="pagination__lien pagination__numero"
+                aria-current={n === page ? 'page' : undefined}
+                aria-label={`Page ${n}`}
+              >
+                {n}
+              </a>
+            </li>
+          ),
+        )}
+        <li>
+          {page < pages ? (
+            <a href={lien(page + 1)} rel="next" class="pagination__lien">
+              <span>Suivante</span>
+              <Icone nom="suivant" />
+            </a>
+          ) : null}
+        </li>
+      </ul>
+    </nav>
+  )
+}
+
+<style>
+  .pagination {
+    margin-top: var(--space-4);
+  }
+  .pagination ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pagination__lien {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: var(--hauteur-controle);
+    min-height: var(--hauteur-controle);
+    padding: 0 var(--space-2);
+    border: var(--border);
+    border-radius: var(--radius-button);
+    background: var(--color-surface);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .pagination__lien:hover {
+    border-color: var(--color-noir);
+  }
+  .pagination__numero {
+    padding: 0;
+  }
+  .pagination__lien[aria-current='page'] {
+    background: var(--color-jaune);
+    border-color: var(--color-jaune);
+    color: var(--color-noir);
+    font-weight: 700;
+  }
+  .pagination__ellipse {
+    padding: 0 4px;
+  }
+</style>

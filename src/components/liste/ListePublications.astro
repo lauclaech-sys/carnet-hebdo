@@ -1,0 +1,265 @@
+---
+/**
+ * Page de liste commune au catalogue des annonces et aux bons plans :
+ * filtres (catégorie, ville, prix), tri, nombre de résultats, pagination,
+ * conservation des filtres dans l'URL et message en l'absence de résultat.
+ */
+import type { TypePublication } from '../../lib/types';
+import { listerCategories, listerVilles } from '../../lib/referentiel';
+import { rechercher, type Tri } from '../../lib/publications';
+import { idsFavoris } from '../../lib/interactions';
+import { entier } from '../../lib/validation';
+import CartePublication from '../cards/CartePublication.astro';
+import Pagination from '../ui/Pagination.astro';
+import Icone from '../ui/Icone.astro';
+
+interface Props {
+  type: TypePublication;
+}
+
+const { type } = Astro.props;
+const bonPlan = type === 'bon_plan';
+const p = Astro.url.searchParams;
+
+const categories = listerCategories(type);
+const villes = listerVilles();
+
+const TRIS: Array<{ valeur: Tri; libelle: string }> = bonPlan
+  ? [
+      { valeur: 'recent', libelle: 'Plus récents' },
+      { valeur: 'fin_proche', libelle: 'Se terminent bientôt' },
+      { valeur: 'prix_croissant', libelle: 'Prix croissant' },
+    ]
+  : [
+      { valeur: 'recent', libelle: 'Plus récentes' },
+      { valeur: 'prix_croissant', libelle: 'Prix croissant' },
+      { valeur: 'prix_decroissant', libelle: 'Prix décroissant' },
+    ];
+
+const filtres = {
+  q: (p.get('q') ?? '').trim().slice(0, 100),
+  categorie: categories.some((c) => c.slug === p.get('categorie')) ? p.get('categorie')! : '',
+  ville: villes.some((v) => v.slug === p.get('ville')) ? p.get('ville')! : '',
+  prixMin: entier(p.get('prix_min') ?? '') ?? undefined,
+  prixMax: entier(p.get('prix_max') ?? '') ?? undefined,
+  tri: (TRIS.find((t) => t.valeur === p.get('tri'))?.valeur ?? 'recent') as Tri,
+  page: Number(p.get('page')) || 1,
+};
+
+const resultats = rechercher({
+  type,
+  q: filtres.q || undefined,
+  categorie: filtres.categorie || undefined,
+  ville: filtres.ville || undefined,
+  prixMin: filtres.prixMin,
+  prixMax: filtres.prixMax,
+  tri: filtres.tri,
+  page: filtres.page,
+});
+const favoris = idsFavoris(Astro.locals.utilisateur?.id);
+
+const filtresActifs = !!(filtres.q || filtres.categorie || filtres.ville || filtres.prixMin !== undefined || filtres.prixMax !== undefined);
+const nomCategorie = categories.find((c) => c.slug === filtres.categorie)?.nom;
+const nomVille = villes.find((v) => v.slug === filtres.ville)?.nom;
+const libelle = bonPlan ? ['bon plan', 'bons plans'] : ['annonce', 'annonces'];
+const action = Astro.url.pathname;
+---
+
+<div class="liste">
+  <aside class="liste__filtres" aria-labelledby="titre-filtres">
+    <form action={action} method="get" class="filtres" role="search">
+      <h2 id="titre-filtres" class="filtres__titre">Filtrer</h2>
+      <div class="champ">
+        <label for="f-q">Que recherchez-vous ?</label>
+        <input type="search" id="f-q" name="q" value={filtres.q} enterkeyhint="search" />
+      </div>
+      <div class="champ">
+        <label for="f-categorie">Catégorie</label>
+        <select id="f-categorie" name="categorie">
+          <option value="">Toutes les catégories</option>
+          {categories.map((c) => <option value={c.slug} selected={c.slug === filtres.categorie}>{c.nom}</option>)}
+        </select>
+      </div>
+      <div class="champ">
+        <label for="f-ville">Ville</label>
+        <select id="f-ville" name="ville">
+          <option value="">Tout le Congo</option>
+          {villes.map((v) => <option value={v.slug} selected={v.slug === filtres.ville}>{v.nom}</option>)}
+        </select>
+      </div>
+      {
+        !bonPlan && (
+          <fieldset class="filtres__prix">
+            <legend>Prix (FCFA)</legend>
+            <div class="filtres__prix-champs">
+              <div class="champ">
+                <label for="f-prix-min">Minimum</label>
+                <input type="text" inputmode="numeric" id="f-prix-min" name="prix_min" value={filtres.prixMin ?? ''} pattern="[0-9 ]*" />
+              </div>
+              <div class="champ">
+                <label for="f-prix-max">Maximum</label>
+                <input type="text" inputmode="numeric" id="f-prix-max" name="prix_max" value={filtres.prixMax ?? ''} pattern="[0-9 ]*" />
+              </div>
+            </div>
+          </fieldset>
+        )
+      }
+      <input type="hidden" name="tri" value={filtres.tri} />
+      <button type="submit" class="bouton bouton--principal bouton--bloc">
+        <Icone nom="recherche" />
+        Rechercher
+      </button>
+      {
+        filtresActifs && (
+          <a href={action} class="bouton bouton--discret bouton--bloc filtres__reinitialiser">
+            Réinitialiser les filtres
+          </a>
+        )
+      }
+    </form>
+  </aside>
+
+  <section class="liste__resultats" aria-labelledby="titre-resultats">
+    <div class="liste__barre">
+      <h2 id="titre-resultats" class="liste__compte" aria-live="polite">
+        {resultats.total} {resultats.total > 1 ? libelle[1] : libelle[0]}
+        {nomCategorie && <span> · {nomCategorie}</span>}
+        {nomVille && <span> · {nomVille}</span>}
+        {filtres.q && <span> · « {filtres.q} »</span>}
+      </h2>
+      <form action={action} method="get" class="liste__tri" data-tri>
+        {filtres.q && <input type="hidden" name="q" value={filtres.q} />}
+        {filtres.categorie && <input type="hidden" name="categorie" value={filtres.categorie} />}
+        {filtres.ville && <input type="hidden" name="ville" value={filtres.ville} />}
+        {filtres.prixMin !== undefined && <input type="hidden" name="prix_min" value={filtres.prixMin} />}
+        {filtres.prixMax !== undefined && <input type="hidden" name="prix_max" value={filtres.prixMax} />}
+        <label for="f-tri">Trier par</label>
+        <select id="f-tri" name="tri">
+          {TRIS.map((t) => <option value={t.valeur} selected={t.valeur === filtres.tri}>{t.libelle}</option>)}
+        </select>
+        <button type="submit" class="bouton bouton--secondaire bouton--petit" data-tri-bouton>Trier</button>
+      </form>
+    </div>
+
+    {
+      resultats.publications.length ? (
+        <ul class="grille-cartes">
+          {resultats.publications.map((pub, i) => (
+            <li>
+              <CartePublication publication={pub} favori={favoris.has(pub.id)} prioritaire={i < 3} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div class="liste__vide">
+          <h3>Aucun{bonPlan ? '' : 'e'} {libelle[0]} ne correspond à votre recherche.</h3>
+          <p>Essayez d’élargir vos critères : une autre ville, une autre catégorie ou moins de mots-clés.</p>
+          <p class="liste__vide-actions">
+            {filtresActifs && (
+              <a href={action} class="bouton bouton--secondaire">
+                Réinitialiser les filtres
+              </a>
+            )}
+            <a href={bonPlan ? '/publier?type=bon_plan' : '/publier'} class="bouton bouton--principal">
+              {bonPlan ? 'Partager un bon plan' : 'Publier une annonce'}
+            </a>
+          </p>
+        </div>
+      )
+    }
+
+    <Pagination page={resultats.page} pages={resultats.pages} url={Astro.url} />
+  </section>
+</div>
+
+<script>
+  // Le tri s'applique dès la sélection ; le bouton « Trier » reste disponible sans JavaScript.
+  document.querySelectorAll<HTMLFormElement>('[data-tri]').forEach((form) => {
+    form.querySelector<HTMLElement>('[data-tri-bouton]')?.classList.add('visuellement-cache');
+    form.querySelector('select')?.addEventListener('change', () => form.requestSubmit());
+  });
+</script>
+
+<style>
+  .liste {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 56em) {
+    .liste {
+      grid-template-columns: 280px 1fr;
+      align-items: start;
+    }
+    .liste__filtres {
+      position: sticky;
+      top: var(--space-2);
+    }
+  }
+  .filtres {
+    background: var(--color-jaune-pale);
+    border-radius: var(--radius-card);
+    padding: var(--space-3);
+  }
+  .filtres__titre {
+    font-size: var(--fs-h3);
+  }
+  .filtres .champ {
+    margin-bottom: var(--space-2);
+  }
+  .filtres__prix-champs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-1);
+  }
+  .filtres__prix-champs .champ {
+    margin-bottom: 0;
+  }
+  .filtres__prix {
+    margin-bottom: var(--space-2);
+  }
+  .filtres__reinitialiser {
+    margin-top: var(--space-1);
+    background: var(--color-surface);
+  }
+  .liste__barre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+  .liste__compte {
+    font-size: var(--fs-h3);
+    margin: 0;
+  }
+  .liste__compte span {
+    font-weight: 500;
+  }
+  .liste__tri {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .liste__tri label {
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .liste__tri select {
+    width: auto;
+  }
+  .liste__vide {
+    background: var(--color-surface);
+    border: var(--border);
+    border-radius: var(--radius-card);
+    padding: var(--space-4);
+    text-align: center;
+  }
+  .liste__vide-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+  }
+</style>

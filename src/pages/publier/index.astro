@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FormulairePublication from '../../components/publication/FormulairePublication.astro';
+import { listerCategories, listerVilles } from '../../lib/referentiel';
+import { creerPublication } from '../../lib/publications';
+import { ajouterPhotos, MAX_PHOTOS, verifierFichier } from '../../lib/photos';
+import { lireFormulairePublication, valeursParDefaut } from '../../lib/validation';
+import { fichiersEnvoyes, redirigerApresEnvoi } from '../../lib/reponses';
+
+// L'accès est réservé aux membres connectés (voir src/middleware.ts).
+const utilisateur = Astro.locals.utilisateur!;
+const categories = listerCategories();
+const villes = listerVilles();
+const typeDemande = Astro.url.searchParams.get('type') === 'bon_plan' ? 'bon_plan' : 'annonce';
+
+let valeurs = valeursParDefaut(utilisateur, typeDemande);
+let erreurs: Record<string, string> = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const resultat = lireFormulairePublication(form, categories, villes);
+  valeurs = resultat.valeurs;
+  erreurs = resultat.erreurs;
+
+  const fichiers = fichiersEnvoyes(form, 'photos');
+  const erreurFichier = fichiers.map(verifierFichier).find(Boolean);
+  if (erreurFichier) erreurs.photos = erreurFichier;
+  else if (fichiers.length > MAX_PHOTOS) erreurs.photos = `${MAX_PHOTOS} photos au maximum.`;
+
+  if (resultat.donnees && !erreurs.photos) {
+    const publication = creerPublication(resultat.donnees, utilisateur.id);
+    try {
+      await ajouterPhotos(publication.id, fichiers);
+    } catch {
+      erreurs.photos = 'Une photo n’a pas pu être lue. Vous pourrez l’ajouter de nouveau en modifiant votre publication.';
+    }
+    return redirigerApresEnvoi(Astro, `/publier/apercu/${publication.id}`);
+  }
+}
+---
+
+<BaseLayout titre="Publier une annonce ou un bon plan" description="Publiez gratuitement votre annonce ou votre bon plan sur Carnet Hebdo." noindex>
+  <div class="conteneur conteneur-moyen">
+    <header class="page-titre">
+      <h1>Publier une annonce</h1>
+      <p>Remplissez le formulaire, vérifiez l’aperçu, puis publiez. C’est gratuit.</p>
+    </header>
+    <FormulairePublication
+      categories={categories}
+      villes={villes}
+      valeurs={valeurs}
+      erreurs={erreurs}
+      libelleBouton="Voir l’aperçu"
+    />
+  </div>
+</BaseLayout>

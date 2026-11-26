@@ -1,0 +1,136 @@
+---
+import EspaceLayout from '../../layouts/EspaceLayout.astro';
+import Champ from '../../components/ui/Champ.astro';
+import ResumeErreurs from '../../components/ui/ResumeErreurs.astro';
+import { listerVilles } from '../../lib/referentiel';
+import { emailValide, normaliserTelephone, telephoneValide } from '../../lib/auth';
+import { db } from '../../lib/db';
+import { hacherMotDePasse, verifierMotDePasse } from '../../lib/motDePasse';
+import { definirFlash, lireFlash } from '../../lib/flash';
+import { texte, type Erreurs } from '../../lib/validation';
+
+const u = Astro.locals.utilisateur!;
+const villes = listerVilles();
+let erreurs: Erreurs = {};
+let v: Record<string, string> = {
+  nom: u.nom_affiche,
+  email: u.email ?? '',
+  telephone: u.telephone ?? '',
+  whatsapp: u.whatsapp ?? '',
+  ville: u.ville_id ? String(u.ville_id) : '',
+  contact_telephone: u.contact_telephone ? 'on' : '',
+  contact_whatsapp: u.contact_whatsapp ? 'on' : '',
+  contact_email: u.contact_email ? 'on' : '',
+};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  v = Object.fromEntries(Object.keys(v).map((k) => [k, texte(form, k, 120)]));
+  if (v.nom!.length < 2) erreurs.nom = 'Indiquez un nom affiché.';
+  if (v.email && !emailValide(v.email)) erreurs.email = 'Adresse e-mail invalide.';
+  if (v.telephone && !telephoneValide(v.telephone)) erreurs.telephone = 'Numéro invalide (9 chiffres).';
+  if (v.whatsapp && !telephoneValide(v.whatsapp)) erreurs.whatsapp = 'Numéro invalide (9 chiffres).';
+  if (!v.email && !v.telephone) erreurs.email = 'Gardez au moins un e-mail ou un téléphone pour vous connecter.';
+  const ville = villes.find((x) => String(x.id) === v.ville);
+  if (!ville) erreurs.ville = 'Choisissez votre ville.';
+
+  const tel = v.telephone ? normaliserTelephone(v.telephone) : null;
+  const doublon = db()
+    .prepare('SELECT id FROM utilisateurs WHERE id != ? AND ((email = ? AND ? IS NOT NULL) OR (telephone = ? AND ? IS NOT NULL))')
+    .get(u.id, v.email || null, v.email || null, tel, tel);
+  if (doublon) erreurs.email = 'Cet e-mail ou ce téléphone est déjà utilisé par un autre compte.';
+
+  // Changement de mot de passe (facultatif)
+  const actuel = String(form.get('mot_de_passe_actuel') ?? '');
+  const nouveau = String(form.get('nouveau_mot_de_passe') ?? '');
+  let nouveauHash: string | null = null;
+  if (nouveau) {
+    const ligne = db().prepare('SELECT mot_de_passe_hash AS h FROM utilisateurs WHERE id = ?').get(u.id) as { h: string };
+    if (!(await verifierMotDePasse(actuel, ligne.h))) erreurs.mot_de_passe_actuel = 'Mot de passe actuel incorrect.';
+    else if (nouveau.length < 8) erreurs.nouveau_mot_de_passe = 'Au moins 8 caractères.';
+    else nouveauHash = await hacherMotDePasse(nouveau);
+  }
+
+  if (Object.keys(erreurs).length === 0) {
+    db()
+      .prepare(
+        `UPDATE utilisateurs SET nom_affiche = ?, email = ?, telephone = ?, whatsapp = ?, ville_id = ?,
+          contact_telephone = ?, contact_whatsapp = ?, contact_email = ? WHERE id = ?`,
+      )
+      .run(
+        v.nom!,
+        v.email || null,
+        tel,
+        v.whatsapp ? normaliserTelephone(v.whatsapp) : null,
+        ville!.id,
+        v.contact_telephone === 'on' ? 1 : 0,
+        v.contact_whatsapp === 'on' ? 1 : 0,
+        v.contact_email === 'on' ? 1 : 0,
+        u.id,
+      );
+    if (nouveauHash) db().prepare('UPDATE utilisateurs SET mot_de_passe_hash = ? WHERE id = ?').run(nouveauHash, u.id);
+    definirFlash(Astro.cookies, { type: 'succes', message: 'Vos coordonnées ont été enregistrées.' });
+    return Astro.redirect('/mon-espace/profil', 303);
+  }
+}
+const flash = lireFlash(Astro.cookies);
+---
+
+<EspaceLayout titre="Coordonnées et préférences" flash={flash}>
+  <form method="post" class="carte-formulaire profil" novalidate>
+    <ResumeErreurs erreurs={erreurs} />
+    <fieldset>
+      <legend class="profil__legende">Mes coordonnées</legend>
+      <Champ id="nom" libelle="Nom affiché" valeur={v.nom} obligatoire maxlength={60} erreur={erreurs.nom} />
+      <div class="grille-2">
+        <Champ id="email" libelle="E-mail" type="email" valeur={v.email} autocomplete="email" erreur={erreurs.email} />
+        <Champ id="telephone" libelle="Téléphone" type="tel" valeur={v.telephone} autocomplete="tel" erreur={erreurs.telephone} />
+        <Champ id="whatsapp" libelle="WhatsApp" type="tel" valeur={v.whatsapp} erreur={erreurs.whatsapp} />
+        <Champ id="ville" libelle="Ville" obligatoire erreur={erreurs.ville}>
+          <select id="ville" name="ville" required>
+            {villes.map((x) => <option value={x.id} selected={String(x.id) === v.ville}>{x.nom}</option>)}
+          </select>
+        </Champ>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend class="profil__legende">Préférences de contact</legend>
+      <p class="aide">Moyens de contact proposés par défaut lorsque vous publiez. Vous pourrez les ajuster pour chaque publication.</p>
+      <label class="case"><input type="checkbox" name="contact_telephone" checked={v.contact_telephone === 'on'} /> Afficher mon téléphone</label>
+      <label class="case"><input type="checkbox" name="contact_whatsapp" checked={v.contact_whatsapp === 'on'} /> Afficher mon WhatsApp</label>
+      <label class="case"><input type="checkbox" name="contact_email" checked={v.contact_email === 'on'} /> Afficher mon e-mail</label>
+    </fieldset>
+
+    <fieldset>
+      <legend class="profil__legende">Changer de mot de passe (facultatif)</legend>
+      <div class="grille-2">
+        <Champ id="mot_de_passe_actuel" libelle="Mot de passe actuel" type="password" autocomplete="current-password" erreur={erreurs.mot_de_passe_actuel} />
+        <Champ id="nouveau_mot_de_passe" libelle="Nouveau mot de passe" type="password" autocomplete="new-password" aide="Au moins 8 caractères." erreur={erreurs.nouveau_mot_de_passe} />
+      </div>
+    </fieldset>
+
+    <button type="submit" class="bouton bouton--principal">Enregistrer</button>
+  </form>
+</EspaceLayout>
+
+<style>
+  .profil {
+    max-width: 800px;
+  }
+  .profil__legende {
+    font-family: var(--font-heading);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    margin-bottom: var(--space-2);
+  }
+  .grille-2 {
+    display: grid;
+    gap: 0 var(--space-2);
+  }
+  @media (min-width: 36em) {
+    .grille-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,104 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Champ from '../components/ui/Champ.astro';
+import ResumeErreurs from '../components/ui/ResumeErreurs.astro';
+import { listerVilles } from '../lib/referentiel';
+import { emailValide, inscrire, normaliserTelephone, ouvrirSession, retourSur, telephoneValide, trouverParIdentifiant } from '../lib/auth';
+import { definirFlash } from '../lib/flash';
+import { texte, type Erreurs } from '../lib/validation';
+
+if (Astro.locals.utilisateur) return Astro.redirect('/mon-espace');
+
+const villes = listerVilles();
+const retour = retourSur(Astro.url.searchParams.get('retour'));
+let erreurs: Erreurs = {};
+let v: Record<string, string> = { nom: '', identifiant: '', ville: '' };
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  v = { nom: texte(form, 'nom', 60), identifiant: texte(form, 'identifiant', 120), ville: texte(form, 'ville') };
+  const motDePasse = String(form.get('mot_de_passe') ?? '');
+  const confirmation = String(form.get('confirmation') ?? '');
+
+  if (v.nom!.length < 2) erreurs.nom = 'Indiquez le nom qui sera affiché sur vos annonces.';
+  const estEmail = v.identifiant!.includes('@');
+  if (estEmail ? !emailValide(v.identifiant!) : !telephoneValide(v.identifiant!)) {
+    erreurs.identifiant = 'Indiquez une adresse e-mail valide ou un numéro à 9 chiffres (ex. 06 123 45 67).';
+  } else if (trouverParIdentifiant(v.identifiant!)) {
+    erreurs.identifiant = 'Un compte existe déjà avec cet identifiant. Connectez-vous.';
+  }
+  const ville = villes.find((x) => String(x.id) === v.ville);
+  if (!ville) erreurs.ville = 'Choisissez votre ville.';
+  if (motDePasse.length < 8) erreurs.mot_de_passe = 'Le mot de passe doit contenir au moins 8 caractères.';
+  else if (motDePasse !== confirmation) erreurs.confirmation = 'Les deux mots de passe ne sont pas identiques.';
+  if (form.get('conditions') !== 'on') erreurs.conditions = 'Acceptez les conditions d’utilisation pour créer un compte.';
+
+  if (Object.keys(erreurs).length === 0) {
+    const id = await inscrire({
+      nom_affiche: v.nom!,
+      email: estEmail ? v.identifiant! : null,
+      telephone: estEmail ? null : normaliserTelephone(v.identifiant!),
+      mot_de_passe: motDePasse,
+      ville_id: ville!.id,
+    });
+    ouvrirSession(Astro.cookies, id, Astro.url.protocol === 'https:');
+    definirFlash(Astro.cookies, { type: 'succes', message: `Bienvenue ${v.nom} ! Votre compte est créé.` });
+    return Astro.redirect(retour, 303);
+  }
+}
+---
+
+<BaseLayout titre="Créer un compte" description="Créez votre compte Carnet Hebdo pour publier des annonces et gérer vos favoris." noindex>
+  <div class="conteneur conteneur-etroit">
+    <header class="page-titre">
+      <h1>Créer un compte</h1>
+      <p>Un compte gratuit vous permet de publier des annonces et des bons plans, et d’enregistrer vos favoris.</p>
+    </header>
+
+    <form method="post" class="carte-formulaire" novalidate>
+      <ResumeErreurs erreurs={erreurs} ids={{ conditions: 'conditions' }} />
+      <p class="aide">Les champs marqués d’un <span class="obligatoire">*</span> sont obligatoires.</p>
+
+      <Champ id="nom" libelle="Nom affiché" valeur={v.nom} obligatoire autocomplete="nickname" maxlength={60}
+        aide="Ce nom apparaîtra sur vos publications (ex. « Awa » ou « Boutique Mbote »)." erreur={erreurs.nom} />
+
+      <Champ id="identifiant" libelle="E-mail ou numéro de téléphone" valeur={v.identifiant} obligatoire autocomplete="username"
+        aide="Vous l’utiliserez pour vous connecter." erreur={erreurs.identifiant} />
+
+      <Champ id="ville" libelle="Ville" obligatoire erreur={erreurs.ville}>
+        <select id="ville" name="ville" required aria-invalid={erreurs.ville ? 'true' : undefined} aria-describedby={erreurs.ville ? 'ville-erreur' : undefined}>
+          <option value="">Choisir votre ville</option>
+          {villes.map((x) => <option value={x.id} selected={String(x.id) === v.ville}>{x.nom}</option>)}
+        </select>
+      </Champ>
+
+      <Champ id="mot_de_passe" libelle="Mot de passe" type="password" obligatoire autocomplete="new-password" minlength={8}
+        aide="Au moins 8 caractères." erreur={erreurs.mot_de_passe} />
+
+      <Champ id="confirmation" libelle="Confirmer le mot de passe" type="password" obligatoire autocomplete="new-password"
+        erreur={erreurs.confirmation} />
+
+      <div class="champ">
+        <label class="case">
+          <input type="checkbox" id="conditions" name="conditions" required aria-invalid={erreurs.conditions ? 'true' : undefined}
+            aria-describedby={erreurs.conditions ? 'conditions-erreur' : undefined} />
+          <span>J’accepte les <a href="/conditions-utilisation" target="_blank">conditions d’utilisation<span class="visuellement-cache"> (nouvel onglet)</span></a>.</span>
+        </label>
+        {erreurs.conditions && <p class="erreur-champ" id="conditions-erreur">{erreurs.conditions}</p>}
+      </div>
+
+      <button type="submit" class="bouton bouton--principal bouton--bloc">Créer mon compte</button>
+      <p class="formulaire-bas">Déjà inscrit ? <a href={`/connexion?retour=${encodeURIComponent(retour)}`}>Se connecter</a></p>
+    </form>
+  </div>
+</BaseLayout>
+
+<style>
+  .conteneur-etroit {
+    max-width: calc(560px + 2 * var(--marge-laterale));
+  }
+  .formulaire-bas {
+    margin: var(--space-3) 0 0;
+    text-align: center;
+  }
+</style>

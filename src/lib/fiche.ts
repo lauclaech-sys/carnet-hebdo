@@ -1,0 +1,62 @@
+import type { AstroGlobal } from 'astro';
+import type { TypePublication } from './types';
+import { urlPublication } from './types';
+import { estPublique, incrementerVues, parSlug, photosDe, similaires } from './publications';
+import { idsFavoris } from './interactions';
+import { lireFlash } from './flash';
+import { urlPhoto } from './photos';
+import { extrait, isoDate } from '../utils/format';
+
+/**
+ * Charge les données d'une fiche ; renvoie une Response (404 ou redirection)
+ * si la publication n'est pas consultable à cette adresse.
+ */
+export function chargerFiche(Astro: AstroGlobal, type: TypePublication) {
+  const p = parSlug(Astro.params.slug ?? '');
+  const u = Astro.locals.utilisateur;
+  const estAuteur = !!u && p?.utilisateur_id === u.id;
+  const estAdmin = u?.role === 'admin';
+
+  if (!p || (!estPublique(p) && !estAuteur && !estAdmin)) {
+    return { reponse: new Response(null, { status: 404 }) } as const;
+  }
+  if (p.type !== type) return { reponse: Astro.redirect(urlPublication(p), 301) } as const;
+
+  if (p.statut === 'publiee' && !estAuteur) {
+    incrementerVues(p.id);
+    p.vues += 1;
+  }
+
+  const photos = photosDe(p.id);
+  const image = photos[0] ? urlPhoto(photos[0].fichier, 'l') : undefined;
+  const url = new URL(urlPublication(p), Astro.site ?? Astro.url).href;
+
+  const jsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Offer',
+    name: p.titre,
+    description: extrait(p.description, 300),
+    url,
+    category: p.categorie_nom,
+    areaServed: { '@type': 'City', name: p.ville_nom, containedInPlace: { '@type': 'Country', name: 'République du Congo' } },
+    availability: p.statut === 'publiee' ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
+    validFrom: isoDate(p.publie_le ?? p.cree_le),
+    ...(p.prix !== null && { price: p.prix, priceCurrency: 'XAF' }),
+    ...(p.date_fin && { validThrough: p.date_fin }),
+    ...(image && { image: new URL(image, Astro.site ?? Astro.url).href }),
+    ...(p.enseigne && { offeredBy: { '@type': 'Organization', name: p.enseigne } }),
+  };
+
+  return {
+    publication: p,
+    photos,
+    similaires: similaires(p),
+    favoris: idsFavoris(u?.id),
+    estAuteur,
+    flash: lireFlash(Astro.cookies),
+    image,
+    jsonLd,
+    description: extrait(`${p.ville_nom} — ${p.description}`),
+    noindex: p.statut !== 'publiee',
+  } as const;
+}

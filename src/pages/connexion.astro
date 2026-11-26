@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Champ from '../components/ui/Champ.astro';
+import Message from '../components/ui/Message.astro';
+import { authentifier, ouvrirSession, retourSur } from '../lib/auth';
+import { definirFlash, lireFlash } from '../lib/flash';
+import { texte } from '../lib/validation';
+
+const retour = retourSur(Astro.url.searchParams.get('retour'));
+if (Astro.locals.utilisateur) return Astro.redirect(retour);
+
+let erreur = '';
+let identifiant = '';
+const flash = lireFlash(Astro.cookies);
+const demandePrivee = Astro.url.searchParams.has('retour');
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  identifiant = texte(form, 'identifiant', 120);
+  const u = await authentifier(identifiant, String(form.get('mot_de_passe') ?? ''));
+  if (u) {
+    ouvrirSession(Astro.cookies, u.id, Astro.url.protocol === 'https:');
+    definirFlash(Astro.cookies, { type: 'succes', message: `Bonjour ${u.nom_affiche}, vous êtes connecté.` });
+    return Astro.redirect(retour, 303);
+  }
+  erreur = 'Identifiant ou mot de passe incorrect.';
+}
+---
+
+<BaseLayout titre="Connexion" description="Connectez-vous à votre espace Carnet Hebdo." noindex>
+  <div class="conteneur conteneur-etroit">
+    <header class="page-titre">
+      <h1>Connexion</h1>
+      <p>Accédez à votre espace pour publier et gérer vos annonces et vos favoris.</p>
+    </header>
+
+    <Message flash={flash} />
+    {
+      demandePrivee && !erreur && !flash && (
+        <Message flash={{ type: 'info', message: 'Connectez-vous ou créez un compte pour continuer.' }} />
+      )
+    }
+
+    <form method="post" class="carte-formulaire">
+      {erreur && <Message flash={{ type: 'erreur', message: erreur }} />}
+      <Champ id="identifiant" libelle="E-mail ou numéro de téléphone" valeur={identifiant} obligatoire autocomplete="username" />
+      <Champ id="mot_de_passe" libelle="Mot de passe" type="password" obligatoire autocomplete="current-password" />
+      <button type="submit" class="bouton bouton--principal bouton--bloc">Se connecter</button>
+      <p class="formulaire-bas">
+        Pas encore de compte ? <a href={`/inscription?retour=${encodeURIComponent(retour)}`}>Créer un compte</a>
+      </p>
+      <p class="formulaire-bas texte-secondaire">
+        Mot de passe oublié ? <a href="/contact">Contactez l’équipe</a>.
+      </p>
+    </form>
+  </div>
+</BaseLayout>
+
+<style>
+  .conteneur-etroit {
+    max-width: calc(560px + 2 * var(--marge-laterale));
+  }
+  .formulaire-bas {
+    margin: var(--space-3) 0 0;
+    text-align: center;
+  }
+</style>

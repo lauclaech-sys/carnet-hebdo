@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout titre="Page introuvable" noindex>
+  <div class="conteneur conteneur-moyen introuvable">
+    <h1>Page introuvable</h1>
+    <p>Cette page n’existe pas ou l’annonce a été retirée par son auteur.</p>
+    <p class="introuvable__actions">
+      <a href="/annonces" class="bouton bouton--principal">Afficher les annonces</a>
+      <a href="/" class="bouton bouton--secondaire">Retour à l’accueil</a>
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  .introuvable {
+    padding-block: var(--space-8);
+    text-align: center;
+  }
+  .introuvable__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+</style>

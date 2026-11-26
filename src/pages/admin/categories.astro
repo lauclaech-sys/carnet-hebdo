@@ -1,0 +1,146 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { enregistrerCategorie, listerCategories, supprimerCategorie } from '../../lib/referentiel';
+import { definirFlash, lireFlash } from '../../lib/flash';
+import { texte } from '../../lib/validation';
+import type { Categorie } from '../../lib/types';
+
+const USAGES: Array<{ valeur: Categorie['usage']; libelle: string }> = [
+  { valeur: 'tous', libelle: 'Annonces et bons plans' },
+  { valeur: 'annonce', libelle: 'Annonces uniquement' },
+  { valeur: 'bon_plan', libelle: 'Bons plans uniquement' },
+];
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const id = Number(form.get('id')) || undefined;
+  if (form.get('action') === 'supprimer' && id) {
+    const r = supprimerCategorie(id);
+    definirFlash(Astro.cookies, {
+      type: 'succes',
+      message: r === 'supprimee' ? 'Catégorie supprimée.' : 'Catégorie utilisée par des publications : elle a été désactivée.',
+    });
+  } else {
+    const nom = texte(form, 'nom', 60);
+    const usage = USAGES.find((u) => u.valeur === form.get('usage'))?.valeur ?? 'tous';
+    if (nom.length < 2) {
+      definirFlash(Astro.cookies, { type: 'erreur', message: 'Le nom de la catégorie est obligatoire.' });
+    } else {
+      enregistrerCategorie(
+        { nom, description: texte(form, 'description', 200) || null, usage, ordre: Number(form.get('ordre')) || 0, active: form.get('active') === 'on' },
+        id,
+      );
+      definirFlash(Astro.cookies, { type: 'succes', message: `Catégorie « ${nom} » enregistrée.` });
+    }
+  }
+  return Astro.redirect('/admin/categories', 303);
+}
+
+const categories = listerCategories(undefined, true);
+const flash = lireFlash(Astro.cookies);
+---
+
+<AdminLayout titre="Catégories" flash={flash}>
+  <p>Les catégories proposées dans les formulaires et les filtres. Une catégorie utilisée ne peut pas être supprimée : elle est désactivée.</p>
+
+  <ul class="referentiel">
+    {
+      categories.map((c) => (
+        <li>
+          <form method="post" class="referentiel__ligne" aria-label={`Catégorie ${c.nom}`}>
+            <input type="hidden" name="id" value={c.id} />
+            <div class="champ">
+              <label for={`nom-${c.id}`}>Nom</label>
+              <input id={`nom-${c.id}`} name="nom" value={c.nom} required maxlength="60" />
+            </div>
+            <div class="champ">
+              <label for={`description-${c.id}`}>Exemples</label>
+              <input id={`description-${c.id}`} name="description" value={c.description ?? ''} maxlength="200" />
+            </div>
+            <div class="champ">
+              <label for={`usage-${c.id}`}>Utilisée pour</label>
+              <select id={`usage-${c.id}`} name="usage">
+                {USAGES.map((u) => <option value={u.valeur} selected={u.valeur === c.usage}>{u.libelle}</option>)}
+              </select>
+            </div>
+            <div class="champ champ--court">
+              <label for={`ordre-${c.id}`}>Ordre</label>
+              <input id={`ordre-${c.id}`} name="ordre" type="number" value={c.ordre} min="0" />
+            </div>
+            <label class="case">
+              <input type="checkbox" name="active" checked={!!c.active} /> Active
+            </label>
+            <div class="admin-actions">
+              <button type="submit" name="action" value="enregistrer" class="bouton bouton--principal bouton--petit">
+                Enregistrer<span class="visuellement-cache"> {c.nom}</span>
+              </button>
+              <button type="submit" name="action" value="supprimer" class="bouton bouton--danger bouton--petit" data-confirmer={`Supprimer la catégorie « ${c.nom} » ?`}>
+                Supprimer<span class="visuellement-cache"> {c.nom}</span>
+              </button>
+            </div>
+          </form>
+        </li>
+      ))
+    }
+  </ul>
+
+  <h2>Ajouter une catégorie</h2>
+  <form method="post" class="referentiel__ligne carte-formulaire">
+    <div class="champ">
+      <label for="nouveau-nom">Nom <span class="obligatoire" aria-hidden="true">*</span></label>
+      <input id="nouveau-nom" name="nom" required maxlength="60" />
+    </div>
+    <div class="champ">
+      <label for="nouveau-description">Exemples</label>
+      <input id="nouveau-description" name="description" maxlength="200" />
+    </div>
+    <div class="champ">
+      <label for="nouveau-usage">Utilisée pour</label>
+      <select id="nouveau-usage" name="usage">
+        {USAGES.map((u) => <option value={u.valeur}>{u.libelle}</option>)}
+      </select>
+    </div>
+    <div class="champ champ--court">
+      <label for="nouveau-ordre">Ordre</label>
+      <input id="nouveau-ordre" name="ordre" type="number" value={categories.length + 1} min="0" />
+    </div>
+    <label class="case"><input type="checkbox" name="active" checked /> Active</label>
+    <button type="submit" class="bouton bouton--principal">Ajouter la catégorie</button>
+  </form>
+</AdminLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-confirmer]').forEach((b) =>
+    b.addEventListener('click', (e) => {
+      if (!confirm(b.dataset.confirmer)) e.preventDefault();
+    }),
+  );
+</script>
+
+<style>
+  .referentiel {
+    list-style: none;
+    margin: 0 0 var(--space-6);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .referentiel__ligne {
+    display: grid;
+    gap: var(--space-1) var(--space-2);
+    align-items: end;
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border: var(--border);
+    border-radius: var(--radius-card);
+  }
+  @media (min-width: 64em) {
+    .referentiel__ligne {
+      grid-template-columns: 1.2fr 1.6fr 1.2fr 80px auto auto;
+    }
+  }
+  .referentiel__ligne .champ {
+    margin: 0;
+  }
+</style>

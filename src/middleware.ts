@@ -1,0 +1,40 @@
+import { defineMiddleware } from 'astro:middleware';
+import { basePrete } from './lib/db';
+import { COOKIE_SESSION, purgerSessions, utilisateurDeSession } from './lib/auth';
+
+/** Pages réservées aux membres connectés. */
+const PRIVEES = ['/publier', '/mon-espace'];
+let dernierepurge = 0;
+
+export const onRequest = defineMiddleware(async (ctx, next) => {
+  // Les photos et fichiers statiques n'ont pas besoin de la session.
+  if (ctx.url.pathname.startsWith('/_') || ctx.url.pathname.startsWith('/photos/')) return next();
+
+  await basePrete();
+  ctx.locals.utilisateur = utilisateurDeSession(ctx.cookies.get(COOKIE_SESSION)?.value);
+
+  if (Date.now() - dernierepurge > 3_600_000) {
+    dernierepurge = Date.now();
+    purgerSessions();
+  }
+
+  const chemin = ctx.url.pathname;
+  const estPrivee = PRIVEES.some((p) => chemin === p || chemin.startsWith(p + '/'));
+  const estAdmin = chemin === '/admin' || chemin.startsWith('/admin/');
+
+  if ((estPrivee || estAdmin) && !ctx.locals.utilisateur) {
+    const retour = encodeURIComponent(chemin + ctx.url.search);
+    return ctx.redirect(`/connexion?retour=${retour}`);
+  }
+  if (estAdmin && ctx.locals.utilisateur?.role !== 'admin') {
+    return new Response('Accès réservé aux administrateurs.', {
+      status: 403,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+
+  const reponse = await next();
+  // Les pages personnalisées ne doivent pas être mises en cache par un intermédiaire.
+  if (ctx.locals.utilisateur) reponse.headers.set('cache-control', 'private, no-store');
+  return reponse;
+});

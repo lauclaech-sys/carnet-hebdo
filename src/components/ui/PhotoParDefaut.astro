@@ -1,0 +1,32 @@
+---
+/** Image de remplacement lorsqu'une publication n'a pas de photo (format 4:3). */
+import Icone from './Icone.astro';
+
+interface Props {
+  bonPlan?: boolean;
+}
+const { bonPlan = false } = Astro.props;
+---
+
+<div class:list={['photo-defaut', { 'photo-defaut--bon-plan': bonPlan }]} role="img" aria-label="Aucune photo">
+  <Icone nom={bonPlan ? 'etiquette' : 'annonce'} taille={40} />
+  <span aria-hidden="true">Pas de photo</span>
+</div>
+
+<style>
+  .photo-defaut {
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    background: var(--color-fond);
+    color: var(--color-texte-secondaire);
+    font-size: var(--fs-small);
+  }
+  .photo-defaut--bon-plan {
+    background: var(--color-jaune-pale);
+  }
+</style>

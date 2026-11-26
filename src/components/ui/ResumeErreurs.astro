@@ -1,0 +1,45 @@
+---
+/** Récapitulatif des erreurs en tête de formulaire, avec liens vers les champs. */
+interface Props {
+  erreurs: Record<string, string>;
+  /** Correspondance clé d'erreur → id du champ, si différents. */
+  ids?: Record<string, string>;
+}
+const { erreurs, ids = {} } = Astro.props;
+const liste = Object.entries(erreurs);
+---
+
+{
+  liste.length > 0 && (
+    <div class="message message--erreur resume-erreurs" role="alert" tabindex="-1" data-resume-erreurs>
+      <div>
+        <p>
+          <strong>
+            {liste.length === 1 ? 'Une information est à corriger :' : `${liste.length} informations sont à corriger :`}
+          </strong>
+        </p>
+        <ul>
+          {liste.map(([cle, message]) => (
+            <li>
+              <a href={`#${ids[cle] ?? cle}`}>{message}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+<script>
+  document.querySelector<HTMLElement>('[data-resume-erreurs]')?.focus();
+</script>
+
+<style>
+  .resume-erreurs ul {
+    margin: var(--space-1) 0 0;
+    padding-left: var(--space-3);
+  }
+  .resume-erreurs a {
+    color: inherit;
+  }
+</style>

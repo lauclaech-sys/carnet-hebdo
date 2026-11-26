@@ -1,0 +1,191 @@
+---
+import EspaceLayout from '../../layouts/EspaceLayout.astro';
+import BadgeStatut from '../../components/ui/BadgeStatut.astro';
+import Icone from '../../components/ui/Icone.astro';
+import { deUtilisateur } from '../../lib/publications';
+import { lireFlash } from '../../lib/flash';
+import { urlPhoto } from '../../lib/photos';
+import { LIBELLES_TYPE, urlPublication } from '../../lib/types';
+import { estExpiree, formatDate, formatPrix } from '../../utils/format';
+
+const u = Astro.locals.utilisateur!;
+const publications = deUtilisateur(u.id);
+const flash = lireFlash(Astro.cookies);
+---
+
+<EspaceLayout titre="Mes publications" flash={flash}>
+  {
+    publications.length === 0 ? (
+      <div class="vide">
+        <p>Vous n’avez encore rien publié.</p>
+        <p>
+          <a href="/publier" class="bouton bouton--principal">Publier ma première annonce</a>
+        </p>
+      </div>
+    ) : (
+      <ul class="mes-publications">
+        {publications.map((p) => (
+          <li class="ma-pub">
+            <div class="ma-pub__media">
+              {p.photo_fichier ? (
+                <img src={urlPhoto(p.photo_fichier, 's')} width="120" height="90" alt="" loading="lazy" />
+              ) : (
+                <span class="ma-pub__sans-photo" aria-hidden="true">
+                  <Icone nom={p.type === 'bon_plan' ? 'etiquette' : 'annonce'} />
+                </span>
+              )}
+            </div>
+            <div class="ma-pub__corps">
+              <p class="ma-pub__statuts">
+                <BadgeStatut statut={p.statut} />
+                <span class="badge">{LIBELLES_TYPE[p.type]}</span>
+                {estExpiree(p.date_fin) && <span class="badge badge--erreur">Offre expirée</span>}
+              </p>
+              <h3 class="ma-pub__titre">
+                <a href={p.statut === 'brouillon' ? `/publier/apercu/${p.id}` : urlPublication(p)}>{p.titre}</a>
+              </h3>
+              <p class="texte-secondaire ma-pub__infos">
+                {p.categorie_nom} · {p.ville_nom}
+                {p.prix !== null && ` · ${formatPrix(p.prix)}`} · modifiée le {formatDate(p.modifie_le)} · {p.vues} vue{p.vues > 1 ? 's' : ''}
+              </p>
+              {p.statut === 'refusee' && p.motif_refus && (
+                <p class="erreur-champ">Motif du refus : {p.motif_refus}</p>
+              )}
+            </div>
+            <div class="ma-pub__actions">
+              <a href={`/mon-espace/publications/${p.id}`} class="bouton bouton--secondaire bouton--petit">
+                <Icone nom="modifier" taille={16} />
+                Modifier<span class="visuellement-cache"> « {p.titre} »</span>
+              </a>
+              {p.statut === 'brouillon' && (
+                <a href={`/publier/apercu/${p.id}`} class="bouton bouton--principal bouton--petit">
+                  Finaliser<span class="visuellement-cache"> « {p.titre} »</span>
+                </a>
+              )}
+              {p.statut === 'publiee' && (
+                <form method="post" action="/mon-espace/actions">
+                  <input type="hidden" name="id" value={p.id} />
+                  <button type="submit" name="action" value="cloturer" class="bouton bouton--discret bouton--petit">
+                    Clôturer<span class="visuellement-cache"> « {p.titre} »</span>
+                  </button>
+                </form>
+              )}
+              {p.statut === 'cloturee' && (
+                <form method="post" action="/mon-espace/actions">
+                  <input type="hidden" name="id" value={p.id} />
+                  <button type="submit" name="action" value="rouvrir" class="bouton bouton--discret bouton--petit">
+                    Remettre en ligne<span class="visuellement-cache"> « {p.titre} »</span>
+                  </button>
+                </form>
+              )}
+              <details class="ma-pub__supprimer">
+                <summary class="bouton bouton--danger bouton--petit">
+                  Supprimer<span class="visuellement-cache"> « {p.titre} »</span>
+                </summary>
+                <form method="post" action="/mon-espace/actions" class="ma-pub__confirmation">
+                  <input type="hidden" name="id" value={p.id} />
+                  <p>Supprimer définitivement cette publication et ses photos ?</p>
+                  <button type="submit" name="action" value="supprimer" class="bouton bouton--danger bouton--petit">
+                    Oui, supprimer
+                  </button>
+                </form>
+              </details>
+            </div>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</EspaceLayout>
+
+<style>
+  .vide {
+    background: var(--color-surface);
+    border: var(--border);
+    border-radius: var(--radius-card);
+    padding: var(--space-4);
+    text-align: center;
+  }
+  .mes-publications {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .ma-pub {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border: var(--border);
+    border-radius: var(--radius-card);
+  }
+  @media (min-width: 56em) {
+    .ma-pub {
+      grid-template-columns: 120px 1fr auto;
+      align-items: center;
+    }
+  }
+  .ma-pub__media img,
+  .ma-pub__sans-photo {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-button);
+  }
+  .ma-pub__sans-photo {
+    display: grid;
+    place-items: center;
+    background: var(--color-fond);
+    color: var(--color-text-muted);
+  }
+  .ma-pub__corps > * {
+    margin: 0 0 4px;
+  }
+  .ma-pub__statuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .ma-pub__titre {
+    font-size: var(--fs-h3);
+  }
+  .ma-pub__infos {
+    margin: 0;
+  }
+  .ma-pub__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+  @media (min-width: 56em) {
+    .ma-pub__actions {
+      grid-column: auto;
+      justify-content: flex-end;
+      max-width: 360px;
+    }
+  }
+  .ma-pub__actions form {
+    margin: 0;
+  }
+  .ma-pub__supprimer > summary {
+    list-style: none;
+  }
+  .ma-pub__supprimer > summary::-webkit-details-marker {
+    display: none;
+  }
+  .ma-pub__confirmation {
+    margin-top: var(--space-1) !important;
+    padding: var(--space-2);
+    background: var(--color-erreur-fond);
+    border-radius: var(--radius-button);
+  }
+  .ma-pub__confirmation p {
+    margin-bottom: var(--space-1);
+  }
+</style>

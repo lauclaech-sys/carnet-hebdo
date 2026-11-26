@@ -1,0 +1,171 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import BadgeStatut from '../../components/ui/BadgeStatut.astro';
+import { changerStatut, compterParStatut, parId, parStatut } from '../../lib/publications';
+import { compterSignalementsOuverts } from '../../lib/interactions';
+import { moderationAPriori } from '../../lib/moderation';
+import { definirFlash, lireFlash } from '../../lib/flash';
+import { LIBELLES_STATUT, LIBELLES_TYPE, urlPublication, type StatutPublication } from '../../lib/types';
+import { formatDate, formatPrix } from '../../utils/format';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const p = parId(Number(form.get('id')));
+  const action = String(form.get('action'));
+  if (p && (action === 'valider' || action === 'refuser' || action === 'cloturer')) {
+    const statut = ({ valider: 'publiee', refuser: 'refusee', cloturer: 'cloturee' } as const)[action];
+    changerStatut(p.id, statut, String(form.get('motif') ?? '').trim() || undefined);
+    definirFlash(Astro.cookies, { type: 'succes', message: `« ${p.titre} » : ${LIBELLES_STATUT[statut].toLowerCase()}.` });
+  }
+  return Astro.redirect(Astro.url.pathname + Astro.url.search, 303);
+}
+
+const STATUTS: StatutPublication[] = ['en_attente', 'publiee', 'refusee', 'cloturee', 'brouillon'];
+const filtre = (STATUTS.find((s) => s === Astro.url.searchParams.get('statut')) ?? 'en_attente') as StatutPublication;
+const compteurs = compterParStatut();
+const publications = parStatut(filtre);
+const signalements = compterSignalementsOuverts();
+const flash = lireFlash(Astro.cookies);
+---
+
+<AdminLayout titre="Modération des publications" flash={flash}>
+  <ul class="stats">
+    <li><strong>{compteurs.en_attente}</strong> en attente</li>
+    <li><strong>{compteurs.publiee}</strong> publiées</li>
+    <li><a href="/admin/signalements"><strong>{signalements}</strong> signalement{signalements > 1 ? 's' : ''} ouvert{signalements > 1 ? 's' : ''}</a></li>
+  </ul>
+  <p class="texte-secondaire">
+    Modération a priori : <strong>{moderationAPriori ? 'activée' : 'désactivée'}</strong>
+    (variable d’environnement <code>MODERATION_A_PRIORI</code>).
+  </p>
+
+  <nav aria-label="Filtrer par statut" class="filtre-statut">
+    {
+      STATUTS.map((s) => (
+        <a href={`/admin?statut=${s}`} aria-current={s === filtre ? 'page' : undefined}>
+          {LIBELLES_STATUT[s]} ({compteurs[s]})
+        </a>
+      ))
+    }
+  </nav>
+
+  {
+    publications.length === 0 ? (
+      <p>Aucune publication avec le statut « {LIBELLES_STATUT[filtre]} ».</p>
+    ) : (
+      <div class="tableau-conteneur">
+        <table>
+          <caption class="visuellement-cache">Publications — {LIBELLES_STATUT[filtre]}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Publication</th>
+              <th scope="col">Auteur</th>
+              <th scope="col">Modifiée le</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {publications.map((p) => (
+              <tr>
+                <td>
+                  <a href={urlPublication(p)}>{p.titre}</a>
+                  <br />
+                  <span class="texte-secondaire">
+                    {LIBELLES_TYPE[p.type]} · {p.categorie_nom} · {p.ville_nom}
+                    {p.prix !== null && ` · ${formatPrix(p.prix)}`}
+                  </span>
+                </td>
+                <td>{p.auteur_nom}</td>
+                <td>{formatDate(p.modifie_le)}</td>
+                <td><BadgeStatut statut={p.statut} /></td>
+                <td>
+                  <div class="admin-actions">
+                    {p.statut !== 'publiee' && (
+                      <form method="post">
+                        <input type="hidden" name="id" value={p.id} />
+                        <button name="action" value="valider" class="bouton bouton--principal bouton--petit">
+                          Valider<span class="visuellement-cache"> « {p.titre} »</span>
+                        </button>
+                      </form>
+                    )}
+                    {p.statut === 'publiee' && (
+                      <form method="post">
+                        <input type="hidden" name="id" value={p.id} />
+                        <button name="action" value="cloturer" class="bouton bouton--discret bouton--petit">
+                          Clôturer<span class="visuellement-cache"> « {p.titre} »</span>
+                        </button>
+                      </form>
+                    )}
+                    {p.statut !== 'refusee' && (
+                      <details>
+                        <summary class="bouton bouton--danger bouton--petit">
+                          Refuser<span class="visuellement-cache"> « {p.titre} »</span>
+                        </summary>
+                        <form method="post" class="refus">
+                          <input type="hidden" name="id" value={p.id} />
+                          <label for={`motif-${p.id}`}>Motif communiqué à l’auteur</label>
+                          <input id={`motif-${p.id}`} name="motif" maxlength="200" />
+                          <button name="action" value="refuser" class="bouton bouton--danger bouton--petit">Confirmer le refus</button>
+                        </form>
+                      </details>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</AdminLayout>
+
+<style>
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0 0 var(--space-2);
+    padding: 0;
+  }
+  .stats li {
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface);
+    border: var(--border);
+    border-left: 4px solid var(--color-jaune);
+    border-radius: var(--radius-card);
+  }
+  .stats strong {
+    font-family: var(--font-heading);
+    font-size: var(--fs-h3);
+  }
+  .filtre-statut {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .filtre-statut a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+  .filtre-statut a[aria-current='page'] {
+    font-weight: 700;
+  }
+  details > summary {
+    list-style: none;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .refus {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: var(--space-1) !important;
+    min-width: 220px;
+  }
+</style>

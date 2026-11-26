@@ -1,0 +1,438 @@
+---
+/**
+ * Formulaire de publication (création et modification) : type, catégorie, titre,
+ * description, prix, ville et quartier, photos avec aperçu et progression,
+ * moyens de contact et date de fin pour un bon plan.
+ */
+import type { Categorie, Photo, Ville } from '../../lib/types';
+import { MAX_PHOTOS, urlPhoto } from '../../lib/photos';
+import { aujourdhui } from '../../utils/format';
+import Champ from '../ui/Champ.astro';
+import ResumeErreurs from '../ui/ResumeErreurs.astro';
+import Icone from '../ui/Icone.astro';
+
+interface Props {
+  categories: Categorie[];
+  villes: Ville[];
+  valeurs: Record<string, string>;
+  erreurs: Record<string, string>;
+  photos?: Photo[];
+  libelleBouton: string;
+}
+
+const { categories, villes, valeurs: v, erreurs, photos = [], libelleBouton } = Astro.props;
+const type = v.type === 'bon_plan' ? 'bon_plan' : 'annonce';
+const placesPhotos = MAX_PHOTOS - photos.length;
+const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `${nom}-erreur` } : {});
+---
+
+<form method="post" enctype="multipart/form-data" class="formulaire-publication" novalidate data-formulaire-publication>
+  <ResumeErreurs erreurs={erreurs} ids={{ contact: 'contact_telephone', photos: 'photos' }} />
+  <p class="aide">Les champs marqués d’un <span class="obligatoire">*</span> sont obligatoires.</p>
+
+  <!-- 1. Type -->
+  <section class="carte-formulaire bloc" aria-labelledby="bloc-type">
+    <h2 id="bloc-type" class="bloc__titre"><span class="bloc__num" aria-hidden="true">1</span> Type de publication</h2>
+    <fieldset>
+      <legend class="visuellement-cache">Type de publication</legend>
+      <div class="choix-type">
+        <label class="choix-type__option">
+          <input type="radio" name="type" value="annonce" checked={type === 'annonce'} data-choix-type />
+          <span>
+            <Icone nom="annonce" taille={24} />
+            <strong>Annonce</strong>
+            <span class="texte-secondaire">Vente, location, emploi, service…</span>
+          </span>
+        </label>
+        <label class="choix-type__option">
+          <input type="radio" name="type" value="bon_plan" checked={type === 'bon_plan'} data-choix-type />
+          <span>
+            <Icone nom="etiquette" taille={24} />
+            <strong>Bon plan</strong>
+            <span class="texte-secondaire">Promotion, réduction, offre limitée…</span>
+          </span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset data-pour="annonce">
+      <legend>Vous proposez ou vous recherchez ?</legend>
+      <div class="ligne-cases">
+        <label class="case"><input type="radio" name="nature" value="offre" checked={v.nature !== 'demande'} /> Je propose (offre)</label>
+        <label class="case"><input type="radio" name="nature" value="demande" checked={v.nature === 'demande'} /> Je recherche (demande)</label>
+      </div>
+    </fieldset>
+  </section>
+
+  <!-- 2. Description -->
+  <section class="carte-formulaire bloc" aria-labelledby="bloc-description">
+    <h2 id="bloc-description" class="bloc__titre"><span class="bloc__num" aria-hidden="true">2</span> Description</h2>
+
+    <Champ id="categorie" libelle="Catégorie" obligatoire erreur={erreurs.categorie}>
+      <select id="categorie" name="categorie" required {...err('categorie')} data-categories>
+        <option value="">Choisir une catégorie</option>
+        {
+          categories.map((c) => (
+            <option value={c.id} selected={String(c.id) === v.categorie} data-usage={c.usage}>
+              {c.nom}
+              {c.usage === 'bon_plan' ? ' (bons plans)' : ''}
+            </option>
+          ))
+        }
+      </select>
+    </Champ>
+
+    <Champ id="titre" libelle="Titre" valeur={v.titre} obligatoire maxlength={90} minlength={5}
+      aide="Soyez précis : « Studio meublé à Moungali » plutôt que « À louer »." erreur={erreurs.titre} />
+
+    <Champ id="description" libelle="Description" valeur={v.description} obligatoire multiligne maxlength={5000} minlength={20}
+      aide="État, caractéristiques, disponibilité… Ne mettez pas vos coordonnées ici." erreur={erreurs.description} />
+
+    <div class="grille-2">
+      <Champ id="prix" libelle="Prix en FCFA" valeur={v.prix} inputmode="numeric" placeholder="Ex. 25000"
+        aide="Laissez vide si le prix ne s’applique pas. 0 = gratuit." erreur={erreurs.prix} />
+      <div class="champ champ--case">
+        <label class="case">
+          <input type="checkbox" name="prix_a_debattre" checked={v.prix_a_debattre === 'on'} />
+          Prix à débattre
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bon plan -->
+  <section class="carte-formulaire bloc bloc--bon-plan" aria-labelledby="bloc-bon-plan" data-pour="bon_plan">
+    <h2 id="bloc-bon-plan" class="bloc__titre"><Icone nom="etiquette" /> Détails du bon plan</h2>
+    <p class="aide" data-sans-js>À remplir uniquement pour un bon plan.</p>
+    <Champ id="enseigne" libelle="Enseigne ou auteur de l’offre" valeur={v.enseigne} obligatoire={type === 'bon_plan'} maxlength={80}
+      erreur={erreurs.enseigne} />
+    <div class="grille-2">
+      <Champ id="avantage" libelle="Avantage proposé" valeur={v.avantage} maxlength={40} placeholder="Ex. -30 %, 2 pour 1…" erreur={erreurs.avantage} />
+      <Champ id="date_fin" libelle="Date de fin de l’offre" type="date" valeur={v.date_fin} min={aujourdhui()}
+        aide="Facultative. L’offre sera marquée « expirée » après cette date." erreur={erreurs.date_fin} />
+    </div>
+    <Champ id="conditions" libelle="Conditions essentielles" valeur={v.conditions} maxlength={300}
+      placeholder="Ex. Du lundi au vendredi, sur présentation de l’annonce." erreur={erreurs.conditions} />
+    <Champ id="lien" libelle="Lien vers l’offre" type="url" valeur={v.lien} inputmode="url" placeholder="https://"
+      erreur={erreurs.lien} />
+  </section>
+
+  <!-- 3. Localisation -->
+  <section class="carte-formulaire bloc" aria-labelledby="bloc-lieu">
+    <h2 id="bloc-lieu" class="bloc__titre"><span class="bloc__num" aria-hidden="true">3</span> Localisation</h2>
+    <div class="grille-2">
+      <Champ id="ville" libelle="Ville" obligatoire erreur={erreurs.ville}>
+        <select id="ville" name="ville" required {...err('ville')}>
+          <option value="">Choisir une ville</option>
+          {villes.map((x) => <option value={x.id} selected={String(x.id) === v.ville}>{x.nom}</option>)}
+        </select>
+      </Champ>
+      <Champ id="quartier" libelle="Quartier" valeur={v.quartier} maxlength={60} placeholder="Ex. Poto-Poto" />
+    </div>
+  </section>
+
+  <!-- 4. Photos -->
+  <section class="carte-formulaire bloc" aria-labelledby="bloc-photos">
+    <h2 id="bloc-photos" class="bloc__titre"><span class="bloc__num" aria-hidden="true">4</span> Photos</h2>
+    {
+      photos.length > 0 && (
+        <fieldset>
+          <legend>Photos actuelles</legend>
+          <ul class="photos-actuelles">
+            {photos.map((ph, i) => (
+              <li>
+                <img src={urlPhoto(ph.fichier, 's')} width="160" height="120" alt={`Photo ${i + 1}`} />
+                <label class="case">
+                  <input type="checkbox" name="supprimer_photo" value={ph.id} />
+                  Supprimer
+                </label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )
+    }
+    <div class="champ">
+      <label for="photos">Ajouter des photos</label>
+      <p class="aide" id="photos-aide">
+        Jusqu’à {MAX_PHOTOS} photos au total (JPEG, PNG, WebP), 10 Mo maximum chacune. La première sert de photo principale.
+        Elles sont automatiquement compressées et recadrées au format 4:3 pour les vignettes.
+      </p>
+      <input
+        type="file"
+        id="photos"
+        name="photos"
+        accept="image/jpeg,image/png,image/webp,image/avif"
+        multiple
+        disabled={placesPhotos <= 0}
+        aria-describedby={erreurs.photos ? 'photos-aide photos-erreur' : 'photos-aide'}
+        aria-invalid={erreurs.photos ? 'true' : undefined}
+        data-max={placesPhotos}
+        data-champ-photos
+      />
+      {erreurs.photos && <p class="erreur-champ" id="photos-erreur">{erreurs.photos}</p>}
+      <p class="erreur-champ" data-erreur-photos aria-live="polite"></p>
+      <ul class="apercu-photos" data-apercu-photos aria-label="Aperçu des photos sélectionnées"></ul>
+    </div>
+  </section>
+
+  <!-- 5. Contact -->
+  <section class="carte-formulaire bloc" aria-labelledby="bloc-contact">
+    <h2 id="bloc-contact" class="bloc__titre"><span class="bloc__num" aria-hidden="true">5</span> Moyens de contact</h2>
+    <p class="aide">Indiquez au moins un moyen de contact. Seuls ceux que vous renseignez seront affichés.</p>
+    {erreurs.contact && <p class="erreur-champ" id="contact-erreur" role="alert">{erreurs.contact}</p>}
+    <div class="grille-2">
+      <Champ id="contact_telephone" libelle="Téléphone" type="tel" valeur={v.contact_telephone} autocomplete="tel" inputmode="tel"
+        placeholder="06 123 45 67" erreur={erreurs.contact_telephone} />
+      <Champ id="contact_whatsapp" libelle="WhatsApp" type="tel" valeur={v.contact_whatsapp} inputmode="tel" placeholder="06 123 45 67"
+        erreur={erreurs.contact_whatsapp} />
+    </div>
+    <Champ id="contact_email" libelle="E-mail" type="email" valeur={v.contact_email} autocomplete="email" inputmode="email"
+      erreur={erreurs.contact_email} />
+  </section>
+
+  <div class="formulaire-publication__actions">
+    <div class="progression" hidden data-progression>
+      <label for="progression-envoi">Envoi en cours…</label>
+      <progress id="progression-envoi" max="100" value="0"></progress>
+    </div>
+    <button type="submit" class="bouton bouton--principal" data-envoyer>
+      <Icone nom="vue" />
+      {libelleBouton}
+    </button>
+  </div>
+</form>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-formulaire-publication]');
+  if (form) {
+    /* ---------- Champs selon le type (annonce / bon plan) ---------- */
+    const radios = Array.from(form.querySelectorAll<HTMLInputElement>('[data-choix-type]'));
+    const select = form.querySelector<HTMLSelectElement>('[data-categories]')!;
+    const enseigne = form.querySelector<HTMLInputElement>('#enseigne');
+    form.querySelectorAll<HTMLElement>('[data-sans-js]').forEach((e) => (e.hidden = true));
+
+    const appliquerType = () => {
+      const type = radios.find((r) => r.checked)?.value ?? 'annonce';
+      form.querySelectorAll<HTMLElement>('[data-pour]').forEach((bloc) => {
+        bloc.hidden = bloc.dataset.pour !== type;
+      });
+      Array.from(select.options).forEach((o) => {
+        if (!o.value) return;
+        const ok = o.dataset.usage === 'tous' || o.dataset.usage === type;
+        o.hidden = !ok;
+        o.disabled = !ok;
+        if (!ok && o.selected) select.value = '';
+      });
+      if (enseigne) enseigne.required = type === 'bon_plan';
+    };
+    radios.forEach((r) => r.addEventListener('change', appliquerType));
+    appliquerType();
+
+    /* ---------- Aperçu des photos ---------- */
+    const champ = form.querySelector<HTMLInputElement>('[data-champ-photos]')!;
+    const apercu = form.querySelector<HTMLUListElement>('[data-apercu-photos]')!;
+    const erreurPhotos = form.querySelector<HTMLElement>('[data-erreur-photos]')!;
+    champ.addEventListener('change', () => {
+      apercu.replaceChildren();
+      erreurPhotos.textContent = '';
+      const max = Number(champ.dataset.max ?? 5);
+      const fichiers = Array.from(champ.files ?? []);
+      if (fichiers.length > max) {
+        erreurPhotos.textContent = `Vous pouvez ajouter ${max} photo(s) au maximum : seules les ${max} premières seront gardées.`;
+      }
+      fichiers.slice(0, max).forEach((f, i) => {
+        const li = document.createElement('li');
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(f);
+        img.alt = `Aperçu ${i + 1} : ${f.name}`;
+        img.width = 160;
+        img.height = 120;
+        img.onload = () => URL.revokeObjectURL(img.src);
+        const legende = document.createElement('span');
+        legende.textContent = `${(f.size / 1024 / 1024).toFixed(1)} Mo`;
+        if (f.size > 10 * 1024 * 1024) {
+          legende.textContent += ' — trop lourde (10 Mo max.)';
+          legende.className = 'erreur-champ';
+        }
+        li.append(img, legende);
+        apercu.append(li);
+      });
+    });
+
+    /* ---------- Envoi avec indicateur de progression ---------- */
+    const progression = form.querySelector<HTMLElement>('[data-progression]')!;
+    const barre = progression.querySelector('progress')!;
+    const bouton = form.querySelector<HTMLButtonElement>('[data-envoyer]')!;
+    form.addEventListener('submit', (e) => {
+      if (!champ.files?.length) return; // sans photo : envoi classique
+      e.preventDefault();
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', form.action || window.location.href);
+      xhr.upload.addEventListener('progress', (ev) => {
+        if (ev.lengthComputable) barre.value = Math.round((ev.loaded / ev.total) * 100);
+      });
+      xhr.setRequestHeader('x-envoi-progressif', '1');
+      xhr.addEventListener('load', () => {
+        const redirection = xhr.getResponseHeader('x-redirection');
+        if (redirection) {
+          window.location.href = redirection;
+        } else {
+          // Erreurs de validation : on affiche le formulaire renvoyé par le serveur
+          // (la soumission suivante se fera de façon classique, sans barre de progression).
+          const page = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+          const nouveau = page.querySelector('main');
+          const actuel = document.querySelector('main');
+          if (nouveau && actuel) {
+            actuel.replaceWith(nouveau);
+            const resume = document.querySelector<HTMLElement>('[data-resume-erreurs]');
+            resume?.focus();
+            resume?.scrollIntoView({ block: 'start' });
+          } else {
+            form.submit();
+          }
+        }
+      });
+      xhr.addEventListener('error', () => {
+        progression.hidden = true;
+        bouton.disabled = false;
+        erreurPhotos.textContent = 'L’envoi a échoué. Vérifiez votre connexion et réessayez.';
+      });
+      progression.hidden = false;
+      bouton.disabled = true;
+      xhr.send(new FormData(form));
+    });
+  }
+</script>
+
+<style>
+  .formulaire-publication {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .bloc[hidden],
+  fieldset[hidden] {
+    display: none;
+  }
+  .bloc__titre {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--fs-h3);
+    margin-bottom: var(--space-3);
+  }
+  .bloc__num {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--color-jaune);
+    color: var(--color-noir);
+    font-weight: 800;
+    font-size: var(--fs-body);
+  }
+  .bloc--bon-plan {
+    border-top: 4px solid var(--color-jaune);
+  }
+  .choix-type {
+    display: grid;
+    gap: var(--space-2);
+  }
+  @media (min-width: 36em) {
+    .choix-type {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .choix-type__option {
+    position: relative;
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    padding: var(--space-2);
+    border: 2px solid var(--color-bordure);
+    border-radius: var(--radius-card);
+    cursor: pointer;
+  }
+  .choix-type__option > span {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .choix-type__option:has(input:checked) {
+    border-color: var(--color-noir);
+    background: var(--color-jaune-pale);
+  }
+  .choix-type__option input {
+    margin-top: 4px;
+  }
+  .ligne-cases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+  }
+  .grille-2 {
+    display: grid;
+    gap: 0 var(--space-2);
+  }
+  @media (min-width: 36em) {
+    .grille-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .champ--case {
+    justify-content: flex-end;
+  }
+  input[type='file'] {
+    min-height: var(--hauteur-controle);
+    padding: var(--space-1);
+    border: 1px dashed var(--color-texte-secondaire);
+    border-radius: var(--radius-button);
+    background: var(--color-fond);
+    font: inherit;
+  }
+  .photos-actuelles,
+  .apercu-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .photos-actuelles img,
+  .apercu-photos :global(img) {
+    width: 160px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: var(--radius-button);
+  }
+  .apercu-photos :global(li) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: var(--fs-small);
+  }
+  .formulaire-publication__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+  .progression {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex: 1;
+  }
+  .progression[hidden] {
+    display: none;
+  }
+  .progression progress {
+    flex: 1;
+    height: 12px;
+    accent-color: var(--color-jaune-soutenu);
+  }
+</style>

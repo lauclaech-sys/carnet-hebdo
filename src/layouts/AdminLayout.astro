@@ -1,0 +1,84 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Message from '../components/ui/Message.astro';
+import type { Flash } from '../lib/flash';
+
+interface Props {
+  titre: string;
+  flash?: Flash | null;
+}
+const { titre, flash } = Astro.props;
+const chemin = Astro.url.pathname;
+const liens = [
+  { href: '/admin', libelle: 'Modération' },
+  { href: '/admin/signalements', libelle: 'Signalements' },
+  { href: '/admin/categories', libelle: 'Catégories' },
+  { href: '/admin/villes', libelle: 'Villes' },
+];
+---
+
+<BaseLayout titre={`${titre} — Administration`} noindex>
+  <div class="conteneur">
+    <header class="page-titre">
+      <p class="texte-secondaire">Administration</p>
+      <h1>{titre}</h1>
+    </header>
+    <nav class="admin-nav" aria-label="Administration">
+      <ul>
+        {
+          liens.map((l) => (
+            <li>
+              <a href={l.href} aria-current={chemin === l.href ? 'page' : undefined}>
+                {l.libelle}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <Message flash={flash} />
+    <slot />
+  </div>
+</BaseLayout>
+
+<style>
+  .page-titre p {
+    margin: 0;
+  }
+  .admin-nav {
+    margin-bottom: var(--space-3);
+  }
+  .admin-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .admin-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 var(--space-2);
+    border: var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .admin-nav a[aria-current='page'] {
+    background: var(--color-noir);
+    border-color: var(--color-noir);
+    color: var(--color-blanc);
+  }
+  :global(.admin-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    align-items: center;
+  }
+  :global(.admin-actions form) {
+    margin: 0;
+  }
+</style>

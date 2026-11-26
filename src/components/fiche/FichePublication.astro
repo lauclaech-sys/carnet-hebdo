@@ -1,0 +1,434 @@
+---
+/**
+ * Fiche d'annonce ou de bon plan (charte §6) : galerie, titre, prix, description,
+ * localisation, date, annonceur, contacts autorisés, favoris, signalement, similaires.
+ */
+import type { Photo, Publication } from '../../lib/types';
+import { LIBELLES_STATUT, MOTIFS_SIGNALEMENT, urlPublication } from '../../lib/types';
+import { estExpiree, formatDate, formatPrix, isoDate, lienTelephone, lienWhatsapp } from '../../utils/format';
+import type { Flash } from '../../lib/flash';
+import Galerie from './Galerie.astro';
+import BoutonFavori from '../ui/BoutonFavori.astro';
+import CartePublication from '../cards/CartePublication.astro';
+import Message from '../ui/Message.astro';
+import Icone from '../ui/Icone.astro';
+
+interface Props {
+  publication: Publication;
+  photos: Photo[];
+  similaires: Publication[];
+  favoris: Set<number>;
+  estAuteur: boolean;
+  flash: Flash | null;
+}
+
+const { publication: p, photos, similaires, favoris, estAuteur, flash } = Astro.props;
+const bonPlan = p.type === 'bon_plan';
+const expiree = estExpiree(p.date_fin);
+const rubrique = bonPlan ? { href: '/bons-plans', nom: 'Bons plans' } : { href: '/annonces', nom: 'Annonces' };
+const datePub = p.publie_le ?? p.cree_le;
+const messageContact = `Bonjour, je vous contacte au sujet de votre ${bonPlan ? 'bon plan' : 'annonce'} « ${p.titre} » vue sur Carnet Hebdo.`;
+const anneeInscription = new Date(p.auteur_depuis.replace(' ', 'T') + 'Z').getFullYear();
+const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || cle !== 'offre_expiree');
+---
+
+<div class="conteneur fiche">
+  <nav aria-label="Fil d’Ariane" class="ariane">
+    <ol>
+      <li><a href="/">Accueil</a></li>
+      <li><a href={rubrique.href}>{rubrique.nom}</a></li>
+      <li><a href={`${rubrique.href}?categorie=${p.categorie_slug}`}>{p.categorie_nom}</a></li>
+      <li aria-current="page">{p.titre}</li>
+    </ol>
+  </nav>
+
+  <Message flash={flash} />
+
+  {
+    p.statut !== 'publiee' && (
+      <div class:list={['message', p.statut === 'refusee' ? 'message--erreur' : 'message--info']} role="status">
+        <Icone nom="horloge" />
+        <p>
+          <strong>Statut : {LIBELLES_STATUT[p.statut]}.</strong>{' '}
+          {p.statut === 'en_attente' && 'Cette publication sera visible de tous après validation par l’équipe.'}
+          {p.statut === 'brouillon' && 'Cette publication n’est pas encore soumise.'}
+          {p.statut === 'cloturee' && 'L’annonceur a clôturé cette publication.'}
+          {p.statut === 'refusee' && (p.motif_refus ? `Motif : ${p.motif_refus}` : 'Cette publication n’a pas été acceptée.')}
+        </p>
+      </div>
+    )
+  }
+  {
+    expiree && (
+      <div class="message message--erreur fiche__expiree" role="status">
+        <Icone nom="horloge" />
+        <p>
+          <strong>Offre expirée</strong> depuis le {formatDate(p.date_fin!)}.
+        </p>
+      </div>
+    )
+  }
+
+  <div class="fiche__grille">
+    <div class="fiche__principal">
+      <Galerie photos={photos} titre={p.titre} bonPlan={bonPlan} />
+
+      <article class="fiche__contenu" aria-labelledby="fiche-titre">
+        <p class="fiche__badges">
+          <span class:list={['badge', bonPlan ? 'badge--jaune' : 'badge--noir']}>{bonPlan ? 'Bon plan' : 'Annonce'}</span>
+          <span class="badge">{p.categorie_nom}</span>
+          {p.nature === 'demande' && <span class="badge">Demande</span>}
+          {!!p.sponsorise && <span class="badge badge--noir">Sponsorisé</span>}
+        </p>
+        <h1 id="fiche-titre" class="fiche__titre">{p.titre}</h1>
+
+        {bonPlan && p.enseigne && (
+          <p class="fiche__enseigne">
+            <Icone nom="enseigne" />
+            {p.enseigne}
+          </p>
+        )}
+
+        {(p.prix !== null || p.avantage) && (
+          <p class="fiche__prix">
+            {bonPlan && p.avantage && <span class="fiche__avantage">{p.avantage}</span>}
+            {p.prix !== null && <span>{formatPrix(p.prix)}</span>}
+            {!!p.prix_a_debattre && <span class="fiche__debattre">à débattre</span>}
+          </p>
+        )}
+
+        <ul class="fiche__infos">
+          <li>
+            <Icone nom="lieu" />
+            <span>
+              {p.ville_nom}
+              {p.quartier && `, ${p.quartier}`}
+            </span>
+          </li>
+          <li>
+            <Icone nom="calendrier" />
+            <span>
+              Publiée le <time datetime={isoDate(datePub)}>{formatDate(datePub)}</time>
+            </span>
+          </li>
+          {bonPlan && (
+            <li>
+              <Icone nom="horloge" />
+              <span>
+                {p.date_fin ? (
+                  <>
+                    Valable jusqu’au <time datetime={p.date_fin}>{formatDate(p.date_fin)}</time>
+                  </>
+                ) : (
+                  'Date de fin non précisée'
+                )}
+              </span>
+            </li>
+          )}
+          <li>
+            <Icone nom="vue" />
+            <span>{p.vues} consultation{p.vues > 1 ? 's' : ''}</span>
+          </li>
+        </ul>
+
+        <h2 class="fiche__sous-titre">Description</h2>
+        <div class="fiche__description">{p.description}</div>
+
+        {bonPlan && p.conditions && (
+          <>
+            <h2 class="fiche__sous-titre">Conditions</h2>
+            <p class="fiche__description">{p.conditions}</p>
+          </>
+        )}
+      </article>
+    </div>
+
+    <aside class="fiche__cote" aria-label="Annonceur et actions">
+      <section class="encadre" aria-labelledby="titre-annonceur">
+        <h2 id="titre-annonceur" class="encadre__titre">Annonceur</h2>
+        <p class="annonceur">
+          <span class="annonceur__avatar" aria-hidden="true">{p.auteur_nom.charAt(0).toUpperCase()}</span>
+          <span>
+            <strong>{p.auteur_nom}</strong>
+            <span class="texte-secondaire annonceur__detail">
+              {p.auteur_type === 'professionnel' ? 'Professionnel' : 'Particulier'} · membre depuis {anneeInscription}
+            </span>
+          </span>
+        </p>
+
+        {
+          p.statut === 'publiee' && !expiree ? (
+            <div class="contacts">
+              {p.contact_telephone && (
+                <details class="contacts__telephone">
+                  <summary class="bouton bouton--principal bouton--bloc">
+                    <Icone nom="telephone" />
+                    Afficher le numéro
+                  </summary>
+                  <a href={lienTelephone(p.contact_telephone)} class="bouton bouton--secondaire bouton--bloc">
+                    Appeler le {p.contact_telephone.replace(/(\d{2})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4')}
+                  </a>
+                </details>
+              )}
+              {p.contact_whatsapp && (
+                <a href={lienWhatsapp(p.contact_whatsapp, messageContact)} class="bouton bouton--secondaire bouton--bloc" rel="noopener" target="_blank">
+                  <Icone nom="message" />
+                  Contacter sur WhatsApp
+                  <span class="visuellement-cache">(nouvel onglet)</span>
+                </a>
+              )}
+              {p.contact_email && (
+                <a
+                  href={`mailto:${p.contact_email}?subject=${encodeURIComponent(p.titre)}&body=${encodeURIComponent(messageContact)}`}
+                  class="bouton bouton--secondaire bouton--bloc"
+                >
+                  <Icone nom="email" />
+                  Envoyer un e-mail
+                </a>
+              )}
+              {bonPlan && p.lien && (
+                <a href={p.lien} class="bouton bouton--discret bouton--bloc" rel="noopener nofollow ugc" target="_blank">
+                  Voir l’offre sur le site
+                  <span class="visuellement-cache">(nouvel onglet)</span>
+                </a>
+              )}
+            </div>
+          ) : (
+            <p class="texte-secondaire">Le contact n’est plus disponible pour cette publication.</p>
+          )
+        }
+      </section>
+
+      <div class="encadre encadre--actions">
+        {p.statut === 'publiee' && <BoutonFavori publicationId={p.id} titre={p.titre} actif={favoris.has(p.id)} avecLibelle />}
+        {estAuteur && (
+          <a href={`/mon-espace/publications/${p.id}`} class="bouton bouton--secondaire bouton--bloc">
+            <Icone nom="modifier" />
+            Modifier ma publication
+          </a>
+        )}
+
+        {!estAuteur && p.statut === 'publiee' && (
+          <details class="signalement">
+            <summary class="bouton bouton--discret bouton--bloc">
+              <Icone nom="signaler" />
+              {bonPlan ? 'Signaler l’offre' : 'Signaler l’annonce'}
+            </summary>
+            <form method="post" action="/api/signalements" class="signalement__form">
+              <input type="hidden" name="publication_id" value={p.id} />
+              <input type="hidden" name="retour" value={urlPublication(p)} />
+              <fieldset>
+                <legend>
+                  Motif du signalement <span class="obligatoire" aria-hidden="true">*</span>
+                </legend>
+                {motifs.map(([cle, libelle]) => (
+                  <label class="case">
+                    <input type="radio" name="motif" value={cle} required />
+                    {libelle}
+                  </label>
+                ))}
+              </fieldset>
+              <div class="champ">
+                <label for="signalement-commentaire">Précisions (facultatif)</label>
+                <textarea id="signalement-commentaire" name="commentaire" maxlength="500" rows="3"></textarea>
+              </div>
+              <button type="submit" class="bouton bouton--principal bouton--bloc">Envoyer le signalement</button>
+            </form>
+          </details>
+        )}
+      </div>
+
+      <div class="encadre encadre--conseils">
+        <h2 class="encadre__titre">Conseils de sécurité</h2>
+        <ul>
+          <li>Rencontrez l’annonceur dans un lieu public.</li>
+          <li>Vérifiez le bien avant tout paiement.</li>
+          <li>N’envoyez jamais d’argent à l’avance par transfert mobile.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  {
+    similaires.length > 0 && (
+      <section class="section" aria-labelledby="titre-similaires">
+        <h2 id="titre-similaires">{bonPlan ? 'Bons plans similaires' : 'Annonces similaires'}</h2>
+        <ul class="grille-cartes grille-cartes--4">
+          {similaires.map((s) => (
+            <li>
+              <CartePublication publication={s} favori={favoris.has(s.id)} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</div>
+
+<style>
+  .fiche {
+    padding-top: var(--space-2);
+  }
+  .ariane ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    list-style: none;
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    font-size: var(--fs-small);
+    color: var(--color-text-muted);
+  }
+  .ariane li:not(:last-child)::after {
+    content: '›';
+    margin-left: 4px;
+  }
+  .ariane a {
+    display: inline-block;
+    padding-block: 4px;
+  }
+  .ariane li[aria-current] {
+    max-width: 30ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fiche__grille {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 64em) {
+    .fiche__grille {
+      grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+      align-items: start;
+    }
+    .fiche__cote {
+      position: sticky;
+      top: var(--space-2);
+    }
+  }
+  .fiche__contenu {
+    margin-top: var(--space-3);
+  }
+  .fiche__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .fiche__titre {
+    font-size: var(--fs-h2);
+    font-weight: 800;
+  }
+  .fiche__enseigne {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-weight: 500;
+  }
+  .fiche__prix {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: calc(var(--fs-prix) * 1.2);
+    color: var(--color-heading);
+  }
+  .fiche__avantage {
+    background: var(--color-jaune);
+    padding: 0 var(--space-1);
+    border-radius: 4px;
+  }
+  .fiche__debattre {
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
+  .fiche__infos {
+    list-style: none;
+    padding: var(--space-2) 0;
+    margin: 0 0 var(--space-3);
+    border-block: var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    color: var(--color-text-muted);
+  }
+  .fiche__infos li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .fiche__sous-titre {
+    font-size: var(--fs-h3);
+  }
+  .fiche__description {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    margin-bottom: var(--space-3);
+  }
+
+  .encadre {
+    background: var(--color-surface);
+    border: var(--border);
+    border-radius: var(--radius-card);
+    padding: var(--space-3);
+    margin-bottom: var(--space-2);
+  }
+  .encadre__titre {
+    font-size: var(--fs-h3);
+  }
+  .encadre--actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .encadre--conseils {
+    background: var(--color-jaune-pale);
+    border-color: var(--color-jaune-soutenu);
+  }
+  .encadre--conseils ul {
+    margin: 0;
+    padding-left: var(--space-3);
+  }
+  .annonceur {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .annonceur__avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--color-noir);
+    color: var(--color-jaune);
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 1.25rem;
+  }
+  .annonceur__detail {
+    display: block;
+  }
+  .contacts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  details > summary {
+    list-style: none;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .contacts__telephone[open] > a {
+    margin-top: var(--space-1);
+  }
+  .signalement__form {
+    margin-top: var(--space-2);
+  }
+</style>

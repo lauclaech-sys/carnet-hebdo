@@ -1,0 +1,33 @@
+// @ts-check
+import { defineConfig, envField } from 'astro/config';
+import node from '@astrojs/node';
+
+// https://astro.build/config
+export default defineConfig({
+  // URL publique du site (balises canoniques, Open Graph, sitemap).
+  // À définir en production via la variable d'environnement SITE_URL.
+  site: process.env.SITE_URL ?? 'http://localhost:4321',
+
+  // Rendu serveur : nécessaire pour les comptes, la publication et la base de données.
+  output: 'server',
+  adapter: node({ mode: 'standalone' }),
+
+  // Préchargement des liens au survol pour une navigation plus rapide.
+  prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
+
+  env: {
+    schema: {
+      // Dossier où sont stockées la base SQLite et les photos téléversées.
+      DATA_DIR: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Compte administrateur créé au démarrage s'il n'existe aucun administrateur.
+      ADMIN_EMAIL: envField.string({ context: 'server', access: 'secret', optional: true }),
+      ADMIN_PASSWORD: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Mot de passe des comptes de démonstration (données fictives).
+      DEMO_PASSWORD: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // « 1 » pour insérer les contenus fictifs de démonstration (activé d'office en développement).
+      CARNET_DEMO: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // « 0 » pour publier directement sans validation par un administrateur.
+      MODERATION_A_PRIORI: envField.string({ context: 'server', access: 'public', optional: true, default: '1' }),
+    },
+  },
+});

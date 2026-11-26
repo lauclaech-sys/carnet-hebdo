@@ -1,0 +1,46 @@
+---
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  titre: string;
+  description: string;
+  chapo?: string;
+}
+const { titre, description, chapo } = Astro.props;
+---
+
+<BaseLayout titre={titre} description={description}>
+  <div class="conteneur conteneur-moyen">
+    <header class="page-titre">
+      <h1>{titre}</h1>
+      {chapo && <p>{chapo}</p>}
+    </header>
+    <div class="texte carte-formulaire">
+      <slot />
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .texte :global(h2) {
+    font-size: var(--fs-h3);
+    margin-top: var(--space-4);
+  }
+  .texte :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .texte :global(ul),
+  .texte :global(ol) {
+    padding-left: var(--space-3);
+    margin: 0 0 var(--space-2);
+  }
+  .texte :global(li) {
+    margin-bottom: var(--space-1);
+  }
+  .texte :global(.a-completer) {
+    padding: var(--space-2);
+    background: var(--color-jaune-pale);
+    border-left: 4px solid var(--color-jaune-soutenu);
+    border-radius: var(--radius-button);
+  }
+</style>

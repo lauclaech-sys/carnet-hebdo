@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ListePublications from '../../components/liste/ListePublications.astro';
+import { villeParSlug, categorieParSlug } from '../../lib/referentiel';
+
+const ville = villeParSlug(Astro.url.searchParams.get('ville') ?? '');
+const categorie = categorieParSlug(Astro.url.searchParams.get('categorie') ?? '');
+const titre = ['Annonces', categorie?.nom, ville ? `à ${ville.nom}` : 'au Congo-Brazzaville'].filter(Boolean).join(' ');
+---
+
+<BaseLayout
+  titre={titre}
+  description={`${titre} : immobilier, véhicules, emploi, services et bonnes affaires publiés par les internautes sur Carnet Hebdo.`}
+>
+  <div class="conteneur">
+    <header class="page-titre">
+      <h1>{titre}</h1>
+      <p>Les annonces publiées par les internautes, de la plus récente à la plus ancienne.</p>
+    </header>
+    <ListePublications type="annonce" />
+  </div>
+</BaseLayout>

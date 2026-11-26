@@ -1,0 +1,96 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import FormulairePublication from '../../../components/publication/FormulairePublication.astro';
+import BadgeStatut from '../../../components/ui/BadgeStatut.astro';
+import { listerCategories, listerVilles } from '../../../lib/referentiel';
+import { modifierPublication, parId, photosDe } from '../../../lib/publications';
+import { ajouterPhotos, MAX_PHOTOS, supprimerPhoto, verifierFichier } from '../../../lib/photos';
+import { lireFormulairePublication } from '../../../lib/validation';
+import { fichiersEnvoyes, redirigerApresEnvoi } from '../../../lib/reponses';
+import { moderationAPriori, statutApresSoumission } from '../../../lib/moderation';
+import { definirFlash } from '../../../lib/flash';
+
+const u = Astro.locals.utilisateur!;
+const p = parId(Number(Astro.params.id));
+if (!p || (p.utilisateur_id !== u.id && u.role !== 'admin')) return new Response(null, { status: 404 });
+
+const categories = listerCategories(undefined, true).filter((c) => c.active || c.id === p.categorie_id);
+const villes = listerVilles(true).filter((v) => v.active || v.id === p.ville_id);
+let photos = photosDe(p.id);
+let erreurs: Record<string, string> = {};
+let valeurs: Record<string, string> = {
+  type: p.type,
+  nature: p.nature,
+  categorie: String(p.categorie_id),
+  ville: String(p.ville_id),
+  quartier: p.quartier ?? '',
+  titre: p.titre,
+  description: p.description,
+  prix: p.prix === null ? '' : String(p.prix),
+  prix_a_debattre: p.prix_a_debattre ? 'on' : '',
+  enseigne: p.enseigne ?? '',
+  avantage: p.avantage ?? '',
+  conditions: p.conditions ?? '',
+  lien: p.lien ?? '',
+  date_fin: p.date_fin ?? '',
+  contact_telephone: p.contact_telephone ?? '',
+  contact_whatsapp: p.contact_whatsapp ?? '',
+  contact_email: p.contact_email ?? '',
+};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const resultat = lireFormulairePublication(form, categories, villes);
+  valeurs = resultat.valeurs;
+  erreurs = resultat.erreurs;
+
+  const aSupprimer = form.getAll('supprimer_photo').map(Number);
+  const fichiers = fichiersEnvoyes(form, 'photos');
+  const erreurFichier = fichiers.map(verifierFichier).find(Boolean);
+  if (erreurFichier) erreurs.photos = erreurFichier;
+  else if (photos.length - aSupprimer.length + fichiers.length > MAX_PHOTOS) erreurs.photos = `${MAX_PHOTOS} photos au maximum au total.`;
+
+  if (resultat.donnees && !erreurs.photos) {
+    // Une publication déjà en ligne repasse en validation si la modération a priori est active.
+    const statutApres =
+      p.statut === 'publiee' || p.statut === 'refusee' ? statutApresSoumission(u.role === 'admin') : undefined;
+    modifierPublication(p.id, resultat.donnees, statutApres);
+    for (const id of aSupprimer) await supprimerPhoto(id, p.id);
+    await ajouterPhotos(p.id, fichiers);
+
+    if (p.statut === 'brouillon') return redirigerApresEnvoi(Astro, `/publier/apercu/${p.id}`);
+    definirFlash(Astro.cookies, {
+      type: 'succes',
+      message:
+        statutApres === 'en_attente'
+          ? 'Modifications enregistrées. La publication sera de nouveau visible après validation.'
+          : 'Modifications enregistrées.',
+    });
+    return redirigerApresEnvoi(Astro, '/mon-espace');
+  }
+  photos = photosDe(p.id);
+}
+---
+
+<BaseLayout titre={`Modifier « ${p.titre} »`} noindex>
+  <div class="conteneur conteneur-moyen">
+    <header class="page-titre">
+      <p><a href="/mon-espace">← Mes publications</a></p>
+      <h1>Modifier ma publication</h1>
+      <p>Statut actuel : <BadgeStatut statut={p.statut} /></p>
+      {
+        moderationAPriori && p.statut === 'publiee' && (
+          <p>Après modification, la publication sera relue par l’équipe avant de réapparaître.</p>
+        )
+      }
+    </header>
+    <FormulairePublication
+      categories={categories}
+      villes={villes}
+      valeurs={valeurs}
+      erreurs={erreurs}
+      photos={photos}
+      libelleBouton={p.statut === 'brouillon' ? 'Voir l’aperçu' : 'Enregistrer les modifications'}
+    />
+  </div>
+</BaseLayout>

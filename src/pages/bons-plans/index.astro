@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ListePublications from '../../components/liste/ListePublications.astro';
+import { villeParSlug, categorieParSlug } from '../../lib/referentiel';
+
+const ville = villeParSlug(Astro.url.searchParams.get('ville') ?? '');
+const categorie = categorieParSlug(Astro.url.searchParams.get('categorie') ?? '');
+const titre = ['Bons plans', categorie?.nom, ville ? `à ${ville.nom}` : 'au Congo-Brazzaville'].filter(Boolean).join(' ');
+---
+
+<BaseLayout
+  titre={titre}
+  description={`${titre} : promotions, réductions et offres du moment partagées par les internautes et les commerçants.`}
+>
+  <div class="conteneur">
+    <header class="page-titre">
+      <h1>{titre}</h1>
+      <p>Offres publiées par les internautes et les professionnels. Les offres expirées sont retirées automatiquement de la liste.</p>
+    </header>
+    <ListePublications type="bon_plan" />
+  </div>
+</BaseLayout>

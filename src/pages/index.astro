@@ -1,0 +1,273 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CarteCongo from '../components/accueil/CarteCongo.astro';
+import ModuleRecherche from '../components/accueil/ModuleRecherche.astro';
+import CartePublication from '../components/cards/CartePublication.astro';
+import Message from '../components/ui/Message.astro';
+import Icone from '../components/ui/Icone.astro';
+import { listerCategories, listerVilles, compterParCategorie } from '../lib/referentiel';
+import { dernieres } from '../lib/publications';
+import { idsFavoris } from '../lib/interactions';
+import { lireFlash } from '../lib/flash';
+
+const villes = listerVilles();
+const categoriesAnnonces = listerCategories('annonce');
+const categoriesBonsPlans = listerCategories('bon_plan');
+const compteurs = compterParCategorie('annonce');
+const annonces = dernieres('annonce', 8);
+const bonsPlans = dernieres('bon_plan', 4);
+const favoris = idsFavoris(Astro.locals.utilisateur?.id);
+const flash = lireFlash(Astro.cookies);
+
+const etapes = [
+  { titre: 'Publiez', texte: 'Créez votre compte, décrivez votre annonce ou votre bon plan, ajoutez des photos.', icone: 'ajouter' },
+  { titre: 'Échangez', texte: 'Les personnes intéressées vous contactent par téléphone, WhatsApp ou e-mail.', icone: 'message' },
+  { titre: 'Concluez', texte: 'Rencontrez-vous dans un lieu public, vérifiez le bien, puis concluez l’affaire.', icone: 'accord' },
+] as const;
+---
+
+<BaseLayout
+  titre="Accueil"
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Carnet Hebdo',
+    description: 'Le journal d’annonces et de bons plans au Congo-Brazzaville',
+    url: new URL('/', Astro.site ?? Astro.url).href,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: new URL('/annonces?q={q}', Astro.site ?? Astro.url).href.replace('%7Bq%7D', '{q}'),
+      'query-input': 'required name=q',
+    },
+  }}
+>
+  <div class="accueil-haut">
+    <div class="conteneur">
+      <Message flash={flash} />
+      <div class="accueil-grille">
+        <div class="accueil-intro">
+          <h1>Carnet Hebdo</h1>
+          <p class="accueil-slogan">Le journal d’annonces et de bons plans au Congo-Brazzaville.</p>
+        </div>
+        <div class="accueil-recherche">
+          <ModuleRecherche villes={villes} categoriesAnnonces={categoriesAnnonces} categoriesBonsPlans={categoriesBonsPlans} />
+        </div>
+        <div class="accueil-carte">
+          <CarteCongo villes={villes} />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="section" aria-labelledby="titre-categories">
+    <div class="conteneur">
+      <div class="en-tete-section">
+        <h2 id="titre-categories">Catégories principales</h2>
+        <a href="/annonces">Toutes les annonces</a>
+      </div>
+      <ul class="categories">
+        {
+          categoriesAnnonces.map((c) => (
+            <li>
+              <a href={`/annonces?categorie=${c.slug}`} class="categorie">
+                <span class="categorie__nom">{c.nom}</span>
+                <span class="categorie__compte">
+                  {compteurs.get(c.id) ?? 0} annonce{(compteurs.get(c.id) ?? 0) > 1 ? 's' : ''}
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--blanche" aria-labelledby="titre-annonces">
+    <div class="conteneur">
+      <div class="en-tete-section">
+        <h2 id="titre-annonces">Dernières annonces</h2>
+        <a href="/annonces">Afficher les annonces</a>
+      </div>
+      {
+        annonces.length ? (
+          <ul class="grille-cartes grille-cartes--4">
+            {annonces.map((p, i) => (
+              <li>
+                <CartePublication publication={p} favori={favoris.has(p.id)} prioritaire={i < 2} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Aucune annonce pour le moment. <a href="/publier">Publiez la première !</a></p>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="titre-bons-plans">
+    <div class="conteneur">
+      <div class="en-tete-section">
+        <h2 id="titre-bons-plans">Bons plans récents</h2>
+        <a href="/bons-plans">Afficher les bons plans</a>
+      </div>
+      {
+        bonsPlans.length ? (
+          <ul class="grille-cartes grille-cartes--4">
+            {bonsPlans.map((p) => (
+              <li>
+                <CartePublication publication={p} favori={favoris.has(p.id)} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Aucun bon plan en cours. <a href="/publier?type=bon_plan">Partagez un bon plan</a></p>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="section section--blanche" aria-labelledby="titre-etapes">
+    <div class="conteneur">
+      <h2 id="titre-etapes">Comment ça marche ?</h2>
+      <ol class="etapes">
+        {
+          etapes.map((e, i) => (
+            <li class="etape">
+              <span class="etape__numero" aria-hidden="true">{i + 1}</span>
+              <Icone nom={e.icone} taille={28} />
+              <h3>{e.titre}</h3>
+              <p>{e.texte}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="etapes__action">
+        <a href="/publier" class="bouton bouton--principal">Publier mon annonce</a>
+        <a href="/comment-ca-marche" class="bouton bouton--secondaire">En savoir plus</a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .accueil-haut {
+    background: var(--color-surface);
+    border-bottom: var(--border);
+    padding-block: var(--space-3) var(--space-6);
+  }
+  /* Mobile : intro, puis recherche, puis carte. Ordinateur : carte à gauche, recherche à droite. */
+  .accueil-grille {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-areas:
+      'intro'
+      'recherche'
+      'carte';
+  }
+  .accueil-intro { grid-area: intro; }
+  .accueil-recherche { grid-area: recherche; }
+  .accueil-carte { grid-area: carte; }
+
+  @media (min-width: 64em) {
+    .accueil-grille {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        'intro recherche'
+        'carte recherche';
+      gap: var(--space-2) var(--space-6);
+      align-items: start;
+    }
+    .accueil-recherche {
+      align-self: center;
+    }
+  }
+  .accueil-intro h1 {
+    margin-bottom: var(--space-1);
+  }
+  .accueil-slogan {
+    font-size: 1.125rem;
+    font-weight: 500;
+    margin: 0;
+    padding-left: var(--space-2);
+    border-left: 4px solid var(--color-jaune);
+  }
+
+  .categories {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: var(--space-2);
+  }
+  .categorie {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 72px;
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border: var(--border);
+    border-left: 4px solid var(--color-jaune-soutenu);
+    border-radius: var(--radius-card);
+    text-decoration: none;
+  }
+  .categorie:hover {
+    border-color: var(--color-noir);
+    border-left-color: var(--color-jaune);
+  }
+  .categorie__nom {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    color: var(--color-heading);
+  }
+  .categorie__compte {
+    font-size: var(--fs-small);
+    color: var(--color-text-muted);
+  }
+
+  .etapes {
+    list-style: none;
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    display: grid;
+    gap: var(--space-3);
+  }
+  @media (min-width: 48em) {
+    .etapes {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .etape {
+    position: relative;
+    padding: var(--space-3);
+    background: var(--color-fond);
+    border-radius: var(--radius-card);
+  }
+  .etape h3 {
+    margin-top: var(--space-1);
+  }
+  .etape p {
+    margin: 0;
+  }
+  .etape__numero {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--color-jaune);
+    color: var(--color-noir);
+    font-family: var(--font-heading);
+    font-weight: 800;
+  }
+  .etapes__action {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+</style>

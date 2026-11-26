@@ -1,0 +1,171 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { enregistrerVille, listerVilles, supprimerVille } from '../../lib/referentiel';
+import { definirFlash, lireFlash } from '../../lib/flash';
+import { texte } from '../../lib/validation';
+
+/** Coordonnée décimale facultative (« -4,26 » accepté). */
+const coord = (v: string, min: number, max: number): number | null => {
+  const n = Number(v.replace(',', '.'));
+  return v && Number.isFinite(n) && n >= min && n <= max ? n : null;
+};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const id = Number(form.get('id')) || undefined;
+  if (form.get('action') === 'supprimer' && id) {
+    const r = supprimerVille(id);
+    definirFlash(Astro.cookies, {
+      type: 'succes',
+      message: r === 'supprimee' ? 'Ville supprimée.' : 'Ville utilisée par des publications : elle a été désactivée.',
+    });
+  } else {
+    const nom = texte(form, 'nom', 60);
+    if (nom.length < 2) {
+      definirFlash(Astro.cookies, { type: 'erreur', message: 'Le nom de la ville est obligatoire.' });
+    } else {
+      enregistrerVille(
+        {
+          nom,
+          departement: texte(form, 'departement', 60) || null,
+          // Bornes de la République du Congo
+          latitude: coord(texte(form, 'latitude'), -5.1, 3.8),
+          longitude: coord(texte(form, 'longitude'), 11, 18.7),
+          principale: form.get('principale') === 'on',
+          ordre: Number(form.get('ordre')) || 0,
+          active: form.get('active') === 'on',
+        },
+        id,
+      );
+      definirFlash(Astro.cookies, { type: 'succes', message: `Ville « ${nom} » enregistrée.` });
+    }
+  }
+  return Astro.redirect('/admin/villes', 303);
+}
+
+const villes = listerVilles(true);
+const flash = lireFlash(Astro.cookies);
+---
+
+<AdminLayout titre="Villes" flash={flash}>
+  <p>
+    Les villes proposées dans les formulaires, les filtres et sur la carte de l’accueil. Cochez « Sur la carte » et
+    renseignez la latitude et la longitude (degrés décimaux) pour afficher la ville sur la carte.
+  </p>
+
+  <ul class="referentiel">
+    {
+      villes.map((v) => (
+        <li>
+          <form method="post" class="referentiel__ligne" aria-label={`Ville ${v.nom}`}>
+            <input type="hidden" name="id" value={v.id} />
+            <div class="champ">
+              <label for={`nom-${v.id}`}>Nom</label>
+              <input id={`nom-${v.id}`} name="nom" value={v.nom} required maxlength="60" />
+            </div>
+            <div class="champ">
+              <label for={`dep-${v.id}`}>Département</label>
+              <input id={`dep-${v.id}`} name="departement" value={v.departement ?? ''} maxlength="60" />
+            </div>
+            <div class="champ">
+              <label for={`lat-${v.id}`}>Latitude</label>
+              <input id={`lat-${v.id}`} name="latitude" value={v.latitude ?? ''} inputmode="decimal" />
+            </div>
+            <div class="champ">
+              <label for={`lon-${v.id}`}>Longitude</label>
+              <input id={`lon-${v.id}`} name="longitude" value={v.longitude ?? ''} inputmode="decimal" />
+            </div>
+            <div class="champ">
+              <label for={`ordre-${v.id}`}>Ordre</label>
+              <input id={`ordre-${v.id}`} name="ordre" type="number" value={v.ordre} min="0" />
+            </div>
+            <div class="cases">
+              <label class="case"><input type="checkbox" name="principale" checked={!!v.principale} /> Sur la carte</label>
+              <label class="case"><input type="checkbox" name="active" checked={!!v.active} /> Active</label>
+            </div>
+            <div class="admin-actions">
+              <button type="submit" name="action" value="enregistrer" class="bouton bouton--principal bouton--petit">
+                Enregistrer<span class="visuellement-cache"> {v.nom}</span>
+              </button>
+              <button type="submit" name="action" value="supprimer" class="bouton bouton--danger bouton--petit" data-confirmer={`Supprimer la ville « ${v.nom} » ?`}>
+                Supprimer<span class="visuellement-cache"> {v.nom}</span>
+              </button>
+            </div>
+          </form>
+        </li>
+      ))
+    }
+  </ul>
+
+  <h2>Ajouter une ville</h2>
+  <form method="post" class="referentiel__ligne carte-formulaire">
+    <div class="champ">
+      <label for="nouveau-nom">Nom <span class="obligatoire" aria-hidden="true">*</span></label>
+      <input id="nouveau-nom" name="nom" required maxlength="60" />
+    </div>
+    <div class="champ">
+      <label for="nouveau-dep">Département</label>
+      <input id="nouveau-dep" name="departement" maxlength="60" />
+    </div>
+    <div class="champ">
+      <label for="nouveau-lat">Latitude</label>
+      <input id="nouveau-lat" name="latitude" inputmode="decimal" placeholder="-4.26" />
+    </div>
+    <div class="champ">
+      <label for="nouveau-lon">Longitude</label>
+      <input id="nouveau-lon" name="longitude" inputmode="decimal" placeholder="15.24" />
+    </div>
+    <div class="champ">
+      <label for="nouveau-ordre">Ordre</label>
+      <input id="nouveau-ordre" name="ordre" type="number" value={villes.length + 1} min="0" />
+    </div>
+    <div class="cases">
+      <label class="case"><input type="checkbox" name="principale" /> Sur la carte</label>
+      <label class="case"><input type="checkbox" name="active" checked /> Active</label>
+    </div>
+    <button type="submit" class="bouton bouton--principal">Ajouter la ville</button>
+  </form>
+</AdminLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-confirmer]').forEach((b) =>
+    b.addEventListener('click', (e) => {
+      if (!confirm(b.dataset.confirmer)) e.preventDefault();
+    }),
+  );
+</script>
+
+<style>
+  .referentiel {
+    list-style: none;
+    margin: 0 0 var(--space-6);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .referentiel__ligne {
+    display: grid;
+    gap: var(--space-1) var(--space-2);
+    align-items: end;
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border: var(--border);
+    border-radius: var(--radius-card);
+  }
+  @media (min-width: 64em) {
+    .referentiel__ligne {
+      grid-template-columns: 1.4fr 1.2fr 0.8fr 0.8fr 70px auto auto;
+    }
+  }
+  .referentiel__ligne .champ {
+    margin: 0;
+  }
+  .cases {
+    display: flex;
+    flex-direction: column;
+  }
+  .cases .case {
+    min-height: 32px;
+  }
+</style>

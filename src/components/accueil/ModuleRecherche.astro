@@ -1,0 +1,240 @@
+---
+/**
+ * Module de recherche de l'accueil, avec les onglets « Annonces » et « Bons plans ».
+ * Sans JavaScript, les deux formulaires s'affichent l'un sous l'autre.
+ * D'autres onglets (services futurs) peuvent être ajoutés au tableau ONGLETS.
+ */
+import type { Categorie, TypePublication, Ville } from '../../lib/types';
+import Icone from '../ui/Icone.astro';
+
+interface Props {
+  villes: Ville[];
+  categoriesAnnonces: Categorie[];
+  categoriesBonsPlans: Categorie[];
+}
+
+const { villes, categoriesAnnonces, categoriesBonsPlans } = Astro.props;
+
+const ONGLETS: Array<{ id: TypePublication; libelle: string; action: string; categories: Categorie[]; bouton: string }> = [
+  { id: 'annonce', libelle: 'Annonces', action: '/annonces', categories: categoriesAnnonces, bouton: 'Rechercher' },
+  { id: 'bon_plan', libelle: 'Bons plans', action: '/bons-plans', categories: categoriesBonsPlans, bouton: 'Rechercher' },
+];
+---
+
+<section class="recherche" aria-labelledby="recherche-titre" data-recherche>
+  <h2 id="recherche-titre" class="recherche__titre">Trouver une annonce ou un bon plan</h2>
+
+  <div class="recherche__onglets" role="tablist" aria-label="Type de recherche" hidden data-onglets>
+    {
+      ONGLETS.map((o, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`onglet-${o.id}`}
+          aria-controls={`panneau-${o.id}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          class="recherche__onglet"
+        >
+          <Icone nom={o.id === 'annonce' ? 'annonce' : 'etiquette'} />
+          {o.libelle}
+        </button>
+      ))
+    }
+  </div>
+
+  {
+    ONGLETS.map((o) => (
+      <div id={`panneau-${o.id}`} class="recherche__panneau" role="tabpanel" aria-labelledby={`onglet-${o.id}`} data-panneau>
+        <h3 class="recherche__titre-panneau" data-titre-panneau>
+          {o.libelle}
+        </h3>
+        <form action={o.action} method="get" class="recherche__form">
+          <div class="champ">
+            <label for={`q-${o.id}`}>Que recherchez-vous ?</label>
+            <input
+              type="search"
+              id={`q-${o.id}`}
+              name="q"
+              placeholder={o.id === 'annonce' ? 'Ex. : studio, moto, ordinateur…' : 'Ex. : restaurant, coiffure…'}
+              autocomplete="off"
+              enterkeyhint="search"
+            />
+          </div>
+          <div class="recherche__ligne">
+            <div class="champ">
+              <label for={`categorie-${o.id}`}>Catégorie</label>
+              <select id={`categorie-${o.id}`} name="categorie">
+                <option value="">Toutes les catégories</option>
+                {o.categories.map((c) => (
+                  <option value={c.slug}>{c.nom}</option>
+                ))}
+              </select>
+            </div>
+            <div class="champ">
+              <label for={`ville-${o.id}`}>Ville</label>
+              <select id={`ville-${o.id}`} name="ville" data-select-ville>
+                <option value="">Tout le Congo</option>
+                {villes.map((v) => (
+                  <option value={v.slug}>{v.nom}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="bouton bouton--principal bouton--bloc">
+            <Icone nom="recherche" />
+            {o.bouton}
+          </button>
+        </form>
+      </div>
+    ))
+  }
+  <p class="visuellement-cache" aria-live="polite" data-annonce-ville></p>
+</section>
+
+<script>
+  const module = document.querySelector<HTMLElement>('[data-recherche]');
+  if (module) {
+    /* ---------- Onglets accessibles (motif ARIA « tabs ») ---------- */
+    const liste = module.querySelector<HTMLElement>('[data-onglets]')!;
+    const onglets = Array.from(liste.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const panneaux = Array.from(module.querySelectorAll<HTMLElement>('[data-panneau]'));
+    liste.hidden = false;
+    module.classList.add('recherche--js');
+
+    const activer = (index: number, focus = false) => {
+      onglets.forEach((o, i) => {
+        const actif = i === index;
+        o.setAttribute('aria-selected', String(actif));
+        o.tabIndex = actif ? 0 : -1;
+        panneaux[i]!.hidden = !actif;
+      });
+      if (focus) onglets[index]!.focus();
+      synchroniserCarte();
+    };
+    onglets.forEach((o, i) => {
+      o.addEventListener('click', () => activer(i));
+      o.addEventListener('keydown', (e) => {
+        const n = onglets.length;
+        let cible: number | null = null;
+        if (e.key === 'ArrowRight') cible = (i + 1) % n;
+        else if (e.key === 'ArrowLeft') cible = (i - 1 + n) % n;
+        else if (e.key === 'Home') cible = 0;
+        else if (e.key === 'End') cible = n - 1;
+        if (cible !== null) {
+          e.preventDefault();
+          activer(cible, true);
+        }
+      });
+    });
+
+    /* ---------- Lien entre la carte et le filtre de ville ---------- */
+    const selects = Array.from(module.querySelectorAll<HTMLSelectElement>('[data-select-ville]'));
+    const reperes = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-carte-congo] [data-ville]'));
+    const annonce = module.querySelector<HTMLElement>('[data-annonce-ville]')!;
+
+    const selectActif = () => {
+      const i = onglets.findIndex((o) => o.getAttribute('aria-selected') === 'true');
+      return selects[Math.max(0, i)]!;
+    };
+    function synchroniserCarte() {
+      const valeur = selectActif().value;
+      reperes.forEach((r) => r.setAttribute('aria-pressed', String(r.dataset.ville === valeur)));
+    }
+    const choisirVille = (slug: string) => {
+      selects.forEach((s) => (s.value = slug));
+      synchroniserCarte();
+      const nom = selectActif().selectedOptions[0]?.textContent ?? '';
+      annonce.textContent = slug ? `Ville sélectionnée : ${nom}.` : 'Toutes les villes.';
+    };
+
+    reperes.forEach((r) =>
+      r.addEventListener('click', (e) => {
+        e.preventDefault();
+        const slug = r.dataset.ville ?? '';
+        // Un second clic sur la ville sélectionnée la désélectionne.
+        choisirVille(selectActif().value === slug ? '' : slug);
+        // Sur mobile, la carte est sous la recherche : on ramène l'utilisateur au formulaire.
+        if (window.matchMedia('(max-width: 63.99em)').matches) {
+          selectActif().scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }),
+    );
+    selects.forEach((s) => s.addEventListener('change', () => choisirVille(s.value)));
+
+    activer(0);
+  }
+</script>
+
+<style>
+  .recherche {
+    background: var(--color-surface);
+    border: var(--border);
+    border-top: 6px solid var(--color-jaune);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: var(--space-3);
+  }
+  @media (min-width: 48em) {
+    .recherche {
+      padding: var(--space-4);
+    }
+  }
+  .recherche__titre {
+    font-size: var(--fs-h2);
+  }
+  .recherche__onglets {
+    display: flex;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+    border-bottom: 2px solid var(--color-bordure);
+  }
+  .recherche__onglets[hidden] {
+    display: none;
+  }
+  .recherche__onglet {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--hauteur-controle);
+    padding: 0 var(--space-2);
+    margin-bottom: -2px;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .recherche__onglet:hover {
+    color: var(--color-noir);
+  }
+  .recherche__onglet[aria-selected='true'] {
+    color: var(--color-noir);
+    border-bottom-color: var(--color-jaune);
+  }
+  .recherche__titre-panneau {
+    margin-top: var(--space-3);
+  }
+  .recherche--js .recherche__titre-panneau {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    margin: 0;
+  }
+  .recherche__ligne {
+    display: grid;
+    gap: 0 var(--space-2);
+  }
+  @media (min-width: 36em) {
+    .recherche__ligne {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .recherche__panneau[hidden] {
+    display: none;
+  }
+</style>

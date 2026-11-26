@@ -1,0 +1,18 @@
+---
+import type { Flash } from '../../lib/flash';
+import Icone from './Icone.astro';
+
+interface Props {
+  flash: Flash | null | undefined;
+}
+const { flash } = Astro.props;
+---
+
+{
+  flash && (
+    <div class={`message message--${flash.type}`} role={flash.type === 'erreur' ? 'alert' : 'status'}>
+      <Icone nom={flash.type === 'succes' ? 'valide' : flash.type === 'erreur' ? 'signaler' : 'annonce'} />
+      <p>{flash.message}</p>
+    </div>
+  )
+}

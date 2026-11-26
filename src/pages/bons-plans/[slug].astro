@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FichePublication from '../../components/fiche/FichePublication.astro';
+import { chargerFiche } from '../../lib/fiche';
+
+const fiche = chargerFiche(Astro, 'bon_plan');
+if ('reponse' in fiche) return fiche.reponse;
+const p = fiche.publication;
+const titre = [p.avantage, p.titre, p.enseigne, p.ville_nom].filter(Boolean).join(' — ');
+---
+
+<BaseLayout titre={titre} description={fiche.description} image={fiche.image} type="article" noindex={fiche.noindex} jsonLd={fiche.jsonLd}>
+  <FichePublication
+    publication={p}
+    photos={fiche.photos}
+    similaires={fiche.similaires}
+    favoris={fiche.favoris}
+    estAuteur={fiche.estAuteur}
+    flash={fiche.flash}
+  />
+</BaseLayout>

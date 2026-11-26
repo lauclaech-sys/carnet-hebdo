@@ -1,0 +1,136 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import CartePublication from '../../../components/cards/CartePublication.astro';
+import Galerie from '../../../components/fiche/Galerie.astro';
+import Icone from '../../../components/ui/Icone.astro';
+import { changerStatut, parId, photosDe } from '../../../lib/publications';
+import { moderationAPriori, statutApresSoumission } from '../../../lib/moderation';
+import { definirFlash } from '../../../lib/flash';
+import { formatDate, formatPrix } from '../../../utils/format';
+
+const utilisateur = Astro.locals.utilisateur!;
+const p = parId(Number(Astro.params.id));
+if (!p || p.utilisateur_id !== utilisateur.id) return new Response(null, { status: 404 });
+if (p.statut !== 'brouillon') return Astro.redirect('/mon-espace');
+
+if (Astro.request.method === 'POST') {
+  const statut = statutApresSoumission(utilisateur.role === 'admin');
+  changerStatut(p.id, statut);
+  definirFlash(Astro.cookies, {
+    type: 'succes',
+    message:
+      statut === 'publiee'
+        ? 'Votre publication est en ligne. Merci !'
+        : 'Votre publication a bien été envoyée. Elle sera en ligne après validation par l’équipe.',
+  });
+  return Astro.redirect('/mon-espace', 303);
+}
+
+const photos = photosDe(p.id);
+const bonPlan = p.type === 'bon_plan';
+---
+
+<BaseLayout titre="Aperçu de votre publication" noindex>
+  <div class="conteneur conteneur-moyen">
+    <header class="page-titre">
+      <h1>Aperçu avant publication</h1>
+      <p>Vérifiez votre {bonPlan ? 'bon plan' : 'annonce'} tel qu’il apparaîtra sur le site.</p>
+    </header>
+
+    <div class="message message--info" role="status">
+      <Icone nom="vue" />
+      <p>
+        Cette publication est un <strong>brouillon</strong> : personne ne la voit pour l’instant.
+        {moderationAPriori && ' Après envoi, elle sera relue par l’équipe avant sa mise en ligne.'}
+      </p>
+    </div>
+
+    <div class="apercu">
+      <section aria-labelledby="titre-carte">
+        <h2 id="titre-carte" class="apercu__titre">Dans les listes</h2>
+        <div class="apercu__carte">
+          <CartePublication publication={p} />
+        </div>
+      </section>
+
+      <section aria-labelledby="titre-fiche" class="carte-formulaire">
+        <h2 id="titre-fiche" class="apercu__titre">Sur la fiche</h2>
+        <Galerie photos={photos} titre={p.titre} bonPlan={bonPlan} />
+        <h3 class="apercu__nom">{p.titre}</h3>
+        {bonPlan && p.enseigne && <p><strong>{p.enseigne}</strong>{p.avantage && ` — ${p.avantage}`}</p>}
+        {p.prix !== null && <p class="apercu__prix">{formatPrix(p.prix)}{p.prix_a_debattre ? ' (à débattre)' : ''}</p>}
+        <p class="texte-secondaire">
+          {p.categorie_nom} · {p.ville_nom}{p.quartier && `, ${p.quartier}`}
+          {p.date_fin && ` · jusqu’au ${formatDate(p.date_fin)}`}
+        </p>
+        <div class="apercu__description">{p.description}</div>
+        {p.conditions && <p><strong>Conditions :</strong> {p.conditions}</p>}
+        <h3 class="apercu__sous">Contacts affichés</h3>
+        <ul>
+          {p.contact_telephone && <li>Téléphone : {p.contact_telephone}</li>}
+          {p.contact_whatsapp && <li>WhatsApp : {p.contact_whatsapp}</li>}
+          {p.contact_email && <li>E-mail : {p.contact_email}</li>}
+          {p.lien && <li>Lien : {p.lien}</li>}
+        </ul>
+      </section>
+    </div>
+
+    <div class="apercu__actions">
+      <a href={`/mon-espace/publications/${p.id}`} class="bouton bouton--secondaire">
+        <Icone nom="modifier" />
+        Modifier
+      </a>
+      <form method="post">
+        <button type="submit" class="bouton bouton--principal">
+          <Icone nom="envoyer" />
+          {bonPlan ? 'Publier mon bon plan' : 'Publier mon annonce'}
+        </button>
+      </form>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .apercu {
+    display: grid;
+    gap: var(--space-3);
+  }
+  @media (min-width: 48em) {
+    .apercu {
+      grid-template-columns: 280px 1fr;
+      align-items: start;
+    }
+  }
+  .apercu__titre {
+    font-size: var(--fs-small);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+  }
+  .apercu__nom {
+    margin-top: var(--space-2);
+    font-size: var(--fs-h2);
+  }
+  .apercu__prix {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: var(--fs-prix);
+  }
+  .apercu__description {
+    white-space: pre-line;
+    margin-bottom: var(--space-2);
+  }
+  .apercu__sous {
+    font-size: var(--fs-body);
+  }
+  .apercu__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+  .apercu__actions form {
+    margin: 0;
+  }
+</style>

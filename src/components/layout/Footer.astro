@@ -1,0 +1,92 @@
+---
+const annee = new Date().getFullYear();
+---
+
+<footer class="pied">
+  <div class="conteneur pied__grille">
+    <div>
+      <p class="pied__nom">Carnet Hebdo</p>
+      <p class="pied__slogan">Le journal d’annonces et de bons plans au Congo-Brazzaville.</p>
+    </div>
+    <nav aria-label="Rubriques">
+      <h2 class="pied__titre">Rubriques</h2>
+      <ul>
+        <li><a href="/annonces">Annonces</a></li>
+        <li><a href="/bons-plans">Bons plans</a></li>
+        <li><a href="/publier">Publier une annonce</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Aide et informations">
+      <h2 class="pied__titre">Aide</h2>
+      <ul>
+        <li><a href="/comment-ca-marche">Comment ça marche</a></li>
+        <li><a href="/contact">Contact</a></li>
+        <li><a href="/conditions-utilisation">Conditions d’utilisation</a></li>
+        <li><a href="/confidentialite">Confidentialité</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="conteneur pied__bas">
+    <p>© {annee} Carnet Hebdo. Les annonces sont publiées sous la responsabilité de leurs auteurs.</p>
+  </div>
+</footer>
+
+<style>
+  .pied {
+    background: var(--color-noir);
+    color: var(--color-blanc);
+    margin-top: var(--space-8);
+    padding-top: var(--space-6);
+  }
+  .pied :focus-visible {
+    outline-color: var(--color-focus-sombre);
+  }
+  .pied__grille {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 48em) {
+    .pied__grille {
+      grid-template-columns: 2fr 1fr 1fr;
+    }
+  }
+  .pied__nom {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: var(--fs-h3);
+    color: var(--color-jaune);
+    margin-bottom: var(--space-1);
+  }
+  .pied__slogan {
+    margin: 0;
+    max-width: 32ch;
+  }
+  .pied__titre {
+    color: var(--color-blanc);
+    font-size: var(--fs-body);
+    margin-bottom: var(--space-1);
+  }
+  .pied ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pied li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--color-blanc);
+  }
+  .pied li a:hover {
+    color: var(--color-jaune);
+  }
+  .pied__bas {
+    margin-top: var(--space-4);
+    padding-block: var(--space-3);
+    border-top: 1px solid var(--color-texte-secondaire);
+    font-size: var(--fs-small);
+  }
+  .pied__bas p {
+    margin: 0;
+  }
+</style>

@@ -1,0 +1,84 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import BadgeStatut from '../../components/ui/BadgeStatut.astro';
+import { listerSignalements, traiterSignalement } from '../../lib/interactions';
+import { changerStatut } from '../../lib/publications';
+import { definirFlash, lireFlash } from '../../lib/flash';
+import { MOTIFS_SIGNALEMENT, urlPublication, type StatutPublication } from '../../lib/types';
+import { formatDate } from '../../utils/format';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const id = Number(form.get('id'));
+  const action = String(form.get('action'));
+  if (action === 'retirer') {
+    changerStatut(Number(form.get('publication_id')), 'refusee', 'Publication retirée suite à un signalement.');
+    traiterSignalement(id, 'traite');
+    definirFlash(Astro.cookies, { type: 'succes', message: 'Publication retirée et signalement traité.' });
+  } else if (action === 'traite' || action === 'rejete') {
+    traiterSignalement(id, action);
+    definirFlash(Astro.cookies, { type: 'succes', message: action === 'traite' ? 'Signalement marqué comme traité.' : 'Signalement rejeté.' });
+  }
+  return Astro.redirect('/admin/signalements', 303);
+}
+
+const signalements = listerSignalements('ouvert');
+const flash = lireFlash(Astro.cookies);
+---
+
+<AdminLayout titre="Signalements ouverts" flash={flash}>
+  {
+    signalements.length === 0 ? (
+      <p>Aucun signalement en attente.</p>
+    ) : (
+      <div class="tableau-conteneur">
+        <table>
+          <caption class="visuellement-cache">Signalements ouverts</caption>
+          <thead>
+            <tr>
+              <th scope="col">Publication</th>
+              <th scope="col">Motif</th>
+              <th scope="col">Signalé par</th>
+              <th scope="col">Date</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {signalements.map((s) => (
+              <tr>
+                <td>
+                  <a href={urlPublication(s)}>{s.titre}</a>
+                  <br />
+                  <BadgeStatut statut={s.statut_publication as StatutPublication} />
+                </td>
+                <td>
+                  <strong>{MOTIFS_SIGNALEMENT[s.motif]}</strong>
+                  {s.commentaire && <><br /><span class="texte-secondaire">{s.commentaire}</span></>}
+                </td>
+                <td>{s.signaleur ?? 'Visiteur'}</td>
+                <td>{formatDate(s.cree_le)}</td>
+                <td>
+                  <div class="admin-actions">
+                    <form method="post">
+                      <input type="hidden" name="id" value={s.id} />
+                      <input type="hidden" name="publication_id" value={s.publication_id} />
+                      <button name="action" value="retirer" class="bouton bouton--danger bouton--petit">Retirer la publication</button>
+                    </form>
+                    <form method="post">
+                      <input type="hidden" name="id" value={s.id} />
+                      <button name="action" value="traite" class="bouton bouton--secondaire bouton--petit">Marquer traité</button>
+                    </form>
+                    <form method="post">
+                      <input type="hidden" name="id" value={s.id} />
+                      <button name="action" value="rejete" class="bouton bouton--discret bouton--petit">Rejeter</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</AdminLayout>

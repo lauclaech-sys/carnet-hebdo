@@ -1,0 +1,128 @@
+---
+/**
+ * Mise en page de « Mon espace » : titre, onglets et message de confirmation.
+ * Les onglets futurs (alertes, messages) s'activent via src/lib/fonctionnalites.ts.
+ */
+import BaseLayout from './BaseLayout.astro';
+import Message from '../components/ui/Message.astro';
+import Icone from '../components/ui/Icone.astro';
+import { FONCTIONNALITES } from '../lib/fonctionnalites';
+import type { Flash } from '../lib/flash';
+
+interface Props {
+  titre: string;
+  flash?: Flash | null;
+}
+
+const { titre, flash } = Astro.props;
+const u = Astro.locals.utilisateur!;
+const chemin = Astro.url.pathname;
+
+const onglets = [
+  { href: '/mon-espace', libelle: 'Mes publications', actif: true },
+  { href: '/mon-espace/favoris', libelle: 'Mes favoris', actif: true },
+  { href: '/mon-espace/alertes', libelle: 'Mes alertes', actif: FONCTIONNALITES.alertes },
+  { href: '/mon-espace/messages', libelle: 'Messages', actif: FONCTIONNALITES.messagerie },
+  { href: '/mon-espace/profil', libelle: 'Coordonnées et préférences', actif: true },
+].filter((o) => o.actif);
+---
+
+<BaseLayout titre={`${titre} — Mon espace`} noindex>
+  <div class="conteneur">
+    <header class="espace-entete">
+      <div>
+        <p class="texte-secondaire espace-bonjour">Bonjour {u.nom_affiche}</p>
+        <h1>Mon espace</h1>
+      </div>
+      <div class="espace-entete__actions">
+        <a href="/publier" class="bouton bouton--principal">
+          <Icone nom="ajouter" />
+          Publier une annonce
+        </a>
+        <form method="post" action="/deconnexion">
+          <button type="submit" class="bouton bouton--discret">
+            <Icone nom="deconnexion" />
+            Se déconnecter
+          </button>
+        </form>
+      </div>
+    </header>
+
+    <nav class="onglets-espace" aria-label="Rubriques de mon espace">
+      <ul>
+        {
+          onglets.map((o) => (
+            <li>
+              <a href={o.href} aria-current={chemin === o.href ? 'page' : undefined}>
+                {o.libelle}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <Message flash={flash} />
+    <h2 class="espace-titre">{titre}</h2>
+    <slot />
+  </div>
+</BaseLayout>
+
+<style>
+  .espace-entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-block: var(--space-4) var(--space-3);
+  }
+  .espace-entete h1 {
+    margin: 0;
+  }
+  .espace-bonjour {
+    margin: 0;
+  }
+  .espace-entete__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .espace-entete__actions form {
+    margin: 0;
+  }
+  .onglets-espace {
+    border-bottom: 2px solid var(--color-bordure);
+    margin-bottom: var(--space-3);
+    overflow-x: auto;
+  }
+  .onglets-espace ul {
+    display: flex;
+    gap: var(--space-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .onglets-espace a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--hauteur-controle);
+    padding: 0 var(--space-2);
+    margin-bottom: -2px;
+    border-bottom: 4px solid transparent;
+    white-space: nowrap;
+    text-decoration: none;
+    font-weight: 700;
+    color: var(--color-text-muted);
+  }
+  .onglets-espace a:hover {
+    color: var(--color-noir);
+  }
+  .onglets-espace a[aria-current='page'] {
+    color: var(--color-noir);
+    border-bottom-color: var(--color-jaune);
+  }
+  .espace-titre {
+    font-size: var(--fs-h3);
+  }
+</style>

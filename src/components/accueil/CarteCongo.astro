@@ -1,0 +1,176 @@
+---
+/**
+ * Carte de la République du Congo avec repères des villes principales.
+ * Contour : Natural Earth 1:50m (domaine public).
+ *
+ * Chaque repère est un bouton d'un formulaire GET vers le catalogue :
+ * - sans JavaScript, un clic affiche les annonces de la ville ;
+ * - avec JavaScript, un clic sélectionne la ville dans le module de recherche
+ *   (événement « carte:ville »), et inversement la carte suit le filtre choisi.
+ */
+import type { Ville } from '../../lib/types';
+import { CARTE_CONGO, projeter } from '../../data/carteCongo';
+
+interface Props {
+  villes: Ville[];
+}
+
+const { villes } = Astro.props;
+
+// Position de l'étiquette par rapport au repère, pour éviter les chevauchements.
+const POSITION_ETIQUETTE: Record<string, 'droite' | 'gauche' | 'haut' | 'bas'> = {
+  'pointe-noire': 'bas',
+  dolisie: 'haut',
+  nkayi: 'droite',
+  brazzaville: 'droite',
+  ouesso: 'gauche',
+  impfondo: 'bas',
+  oyo: 'droite',
+  owando: 'droite',
+};
+
+const reperes = villes
+  .filter((v) => v.principale && v.latitude !== null && v.longitude !== null)
+  .map((v) => {
+    const { x, y } = projeter(v.latitude!, v.longitude!);
+    return {
+      ...v,
+      gauche: (x / CARTE_CONGO.largeur) * 100,
+      haut: (y / CARTE_CONGO.hauteur) * 100,
+      position: POSITION_ETIQUETTE[v.slug] ?? 'droite',
+    };
+  });
+---
+
+<figure class="carte-congo" data-carte-congo>
+  <form action="/annonces" method="get" class="carte-congo__zone" style={`aspect-ratio: ${CARTE_CONGO.largeur} / ${CARTE_CONGO.hauteur}`}>
+    <svg
+      viewBox={`0 0 ${CARTE_CONGO.largeur} ${CARTE_CONGO.hauteur}`}
+      class="carte-congo__fond"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={CARTE_CONGO.trace} class="carte-congo__pays"></path>
+    </svg>
+
+    {
+      reperes.map((v) => (
+        <button
+          type="submit"
+          name="ville"
+          value={v.slug}
+          class:list={['repere', `repere--${v.position}`]}
+          style={`left: ${v.gauche.toFixed(2)}%; top: ${v.haut.toFixed(2)}%`}
+          aria-pressed="false"
+          data-ville={v.slug}
+        >
+          <span class="repere__point" aria-hidden="true" />
+          <span class="repere__nom">{v.nom}</span>
+        </button>
+      ))
+    }
+  </form>
+  <figcaption class="carte-congo__legende">
+    Choisissez votre ville sur la carte ou dans la liste du module de recherche.
+  </figcaption>
+</figure>
+
+<style>
+  .carte-congo {
+    margin: 0;
+  }
+  .carte-congo__zone {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    margin-inline: auto;
+  }
+  .carte-congo__fond {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .carte-congo__pays {
+    fill: var(--color-jaune-pale);
+    stroke: var(--color-jaune-soutenu);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  .carte-congo__legende {
+    margin-top: var(--space-2);
+    text-align: center;
+    font-size: var(--fs-small);
+    color: var(--color-text-muted);
+  }
+
+  /* Repère : le point est centré sur les coordonnées de la ville */
+  .repere {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    border-radius: var(--radius-pill);
+  }
+  .repere__point {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    border-radius: 50%;
+    background: var(--color-noir);
+    border: 3px solid var(--color-blanc);
+    box-shadow: 0 0 0 1px var(--color-noir);
+    transition: transform 0.15s;
+  }
+  .repere__nom {
+    position: absolute;
+    top: 50%;
+    white-space: nowrap;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--color-blanc);
+    color: var(--color-noir);
+    font-size: var(--fs-small);
+    font-weight: 700;
+    line-height: 1.2;
+    box-shadow: var(--shadow-card);
+  }
+  .repere--droite .repere__nom { left: 34px; transform: translateY(-50%); }
+  .repere--gauche .repere__nom { right: 34px; transform: translateY(-50%); }
+  .repere--haut .repere__nom { left: 50%; top: auto; bottom: 30px; transform: translateX(-50%); }
+  .repere--bas .repere__nom { left: 50%; top: 30px; transform: translateX(-50%); }
+
+  .repere:hover .repere__point,
+  .repere:focus-visible .repere__point {
+    transform: scale(1.3);
+  }
+  .repere:hover .repere__nom {
+    text-decoration: underline;
+  }
+  .repere:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 0;
+  }
+  .repere[aria-pressed='true'] {
+    z-index: 2;
+  }
+  .repere[aria-pressed='true'] .repere__point {
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    background: var(--color-jaune);
+    border-color: var(--color-noir);
+  }
+  .repere[aria-pressed='true'] .repere__nom {
+    background: var(--color-noir);
+    color: var(--color-jaune);
+  }
+</style>

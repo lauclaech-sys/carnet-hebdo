@@ -1,0 +1,208 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../../assets/logo-carnet-hebdo.jpg';
+import Icone from '../ui/Icone.astro';
+
+const utilisateur = Astro.locals.utilisateur;
+const chemin = Astro.url.pathname;
+
+const liens = [
+  { href: '/annonces', libelle: 'Annonces' },
+  { href: '/bons-plans', libelle: 'Bons plans' },
+  { href: '/comment-ca-marche', libelle: 'Comment ça marche' },
+];
+const actif = (href: string) => chemin === href || chemin.startsWith(href + '/');
+---
+
+<header class="entete">
+  <div class="conteneur entete__barre">
+    <a href="/" class="entete__logo" aria-label="Carnet Hebdo, retour à l'accueil">
+      <Image src={logo} alt="" width={56} height={56} densities={[1, 2]} loading="eager" fetchpriority="high" />
+    </a>
+
+    <button
+      type="button"
+      class="entete__menu-bouton"
+      aria-expanded="false"
+      aria-controls="navigation-principale"
+      data-menu-bouton
+    >
+      <Icone nom="menu" taille={24} />
+      <span>Menu</span>
+    </button>
+
+    <nav id="navigation-principale" class="entete__nav" aria-label="Navigation principale" data-menu>
+      <ul class="entete__liens">
+        {
+          liens.map((l) => (
+            <li>
+              <a href={l.href} aria-current={actif(l.href) ? 'page' : undefined}>
+                {l.libelle}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="entete__actions">
+        {
+          utilisateur ? (
+            <>
+              {utilisateur.role === 'admin' && (
+                <a href="/admin" class="entete__compte" aria-current={actif('/admin') ? 'page' : undefined}>
+                  <Icone nom="admin" />
+                  Administration
+                </a>
+              )}
+              <a href="/mon-espace" class="entete__compte" aria-current={actif('/mon-espace') ? 'page' : undefined}>
+                <Icone nom="compte" />
+                Mon espace
+              </a>
+            </>
+          ) : (
+            <a href="/connexion" class="entete__compte" aria-current={actif('/connexion') ? 'page' : undefined}>
+              <Icone nom="compte" />
+              Se connecter
+            </a>
+          )
+        }
+        <a href="/publier" class="bouton bouton--principal">
+          <Icone nom="ajouter" />
+          Publier une annonce
+        </a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const bouton = document.querySelector<HTMLButtonElement>('[data-menu-bouton]');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  if (bouton && menu) {
+    document.documentElement.classList.add('menu-js');
+    const fermer = () => {
+      bouton.setAttribute('aria-expanded', 'false');
+      menu.classList.remove('est-ouvert');
+    };
+    bouton.addEventListener('click', () => {
+      const ouvert = bouton.getAttribute('aria-expanded') === 'true';
+      bouton.setAttribute('aria-expanded', String(!ouvert));
+      menu.classList.toggle('est-ouvert', !ouvert);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menu.classList.contains('est-ouvert')) {
+        fermer();
+        bouton.focus();
+      }
+    });
+  }
+</script>
+
+<style>
+  .entete {
+    background: var(--color-noir);
+    color: var(--color-blanc);
+  }
+  .entete :focus-visible {
+    outline-color: var(--color-focus-sombre);
+  }
+  .entete__barre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-block: var(--space-1);
+  }
+  /* Le logo est fourni sur fond blanc : on lui réserve une pastille blanche
+     avec une marge libre d'au moins un quart de sa hauteur. */
+  .entete__logo {
+    display: block;
+    flex-shrink: 0;
+    padding: var(--space-1);
+    background: var(--color-blanc);
+    border-radius: var(--radius-button);
+  }
+  .entete__logo img {
+    width: 56px;
+    height: 56px;
+  }
+  .entete__menu-bouton {
+    display: none;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--hauteur-controle);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-texte-secondaire);
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: var(--color-blanc);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .entete__nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .entete__liens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .entete__liens a,
+  .entete__compte {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--hauteur-controle);
+    padding: 0 var(--space-1);
+    color: var(--color-blanc);
+    font-weight: 500;
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .entete__liens a:hover,
+  .entete__compte:hover {
+    border-bottom-color: var(--color-jaune-soutenu);
+  }
+  .entete__liens a[aria-current='page'],
+  .entete__compte[aria-current='page'] {
+    border-bottom-color: var(--color-jaune);
+  }
+  .entete__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  /* Mobile : menu repliable (uniquement si JavaScript est disponible) */
+  @media (max-width: 63.99em) {
+    :global(.menu-js) .entete__menu-bouton {
+      display: inline-flex;
+    }
+    :global(.menu-js) .entete__nav:not(.est-ouvert) {
+      display: none;
+    }
+    .entete__nav {
+      flex-basis: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      padding-bottom: var(--space-2);
+    }
+    .entete__liens {
+      flex-direction: column;
+    }
+    .entete__actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+</style>

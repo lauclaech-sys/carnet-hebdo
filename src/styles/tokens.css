@@ -1,0 +1,79 @@
+/*
+ * Design tokens — Charte graphique Carnet Hebdo (fournie par le propriétaire).
+ * Toutes les couleurs, polices, tailles, espacements et rayons passent par ces variables.
+ * Aucune valeur de couleur ne doit être codée en dur dans les composants.
+ */
+:root {
+  /* Couleurs de la charte */
+  --color-jaune: #ffd600;          /* Principale — boutons, éléments actifs, accents */
+  --color-jaune-soutenu: #d6a800;  /* Complémentaire — accents graphiques, bordures */
+  --color-jaune-pale: #fff7cc;     /* Fond secondaire — encadrés, zones de recherche */
+  --color-noir: #151515;           /* Structure — en-tête, pied de page, titres */
+  --color-blanc: #ffffff;          /* Surface — cartes, formulaires */
+  --color-fond: #f5f5f2;           /* Fond général */
+  --color-texte: #252525;          /* Texte courant */
+  --color-texte-secondaire: #626262; /* Dates, villes, informations secondaires */
+  --color-bordure: #dedede;        /* Séparateurs, champs, contours */
+  --color-succes: #237a45;
+  --color-erreur: #b42318;
+
+  /* Rôles */
+  --color-primary: var(--color-jaune);
+  --color-on-primary: var(--color-noir);   /* texte noir sur les boutons jaunes */
+  --color-bg: var(--color-fond);
+  --color-surface: var(--color-blanc);
+  --color-text: var(--color-texte);
+  --color-text-muted: var(--color-texte-secondaire);
+  --color-heading: var(--color-noir);
+  --color-focus: var(--color-noir);
+  --color-focus-sombre: var(--color-jaune);
+  --color-succes-fond: #e8f3ec;
+  --color-erreur-fond: #fbeceb;
+  --color-voile: rgb(21 21 21 / 0.6);
+
+  /* Couleurs par rubrique */
+  --color-annonces: var(--color-noir);
+  --color-bons-plans: var(--color-jaune);
+
+  /* Typographie */
+  --font-heading: 'Montserrat', Arial, sans-serif;
+  --font-body: 'Roboto', Arial, sans-serif;
+
+  --fs-h1: 1.875rem;     /* 30 px mobile → 44 px ordinateur */
+  --fs-h2: 1.5rem;       /* 24 px → 32 px */
+  --fs-h3: 1.125rem;     /* 18 px → 20 px */
+  --fs-prix: 1.375rem;   /* 22 px → 24 px */
+  --fs-body: 1rem;       /* 16 px */
+  --fs-small: 0.875rem;  /* 14 px */
+  --lh-body: 1.5;
+  --lh-heading: 1.2;
+
+  /* Espacements — base 8 px */
+  --space-1: 0.5rem;  /* 8 px */
+  --space-2: 1rem;    /* 16 px */
+  --space-3: 1.5rem;  /* 24 px */
+  --space-4: 2rem;    /* 32 px */
+  --space-6: 3rem;    /* 48 px */
+  --space-8: 4rem;    /* 64 px */
+
+  /* Rayons, ombres, dimensions */
+  --radius-button: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(21 21 21 / 0.06), 0 2px 8px rgb(21 21 21 / 0.04);
+  --shadow-card-hover: 0 4px 16px rgb(21 21 21 / 0.12);
+  --hauteur-controle: 48px;   /* zones tactiles d'au moins 48 × 48 px */
+  --largeur-max: 1200px;
+  --marge-laterale: var(--space-2);
+  --border: 1px solid var(--color-bordure);
+}
+
+@media (min-width: 64em) {
+  :root {
+    --fs-h1: 2.75rem;  /* 44 px */
+    --fs-h2: 2rem;     /* 32 px */
+    --fs-h3: 1.25rem;  /* 20 px */
+    --fs-prix: 1.5rem; /* 24 px */
+    --marge-laterale: var(--space-4);
+  }
+}

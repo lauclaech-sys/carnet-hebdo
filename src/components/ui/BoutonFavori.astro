@@ -1,0 +1,116 @@
+---
+import Icone from './Icone.astro';
+
+interface Props {
+  publicationId: number;
+  titre: string;
+  actif: boolean;
+  /** Variante avec libellé visible (fiche d'annonce). */
+  avecLibelle?: boolean;
+}
+
+const { publicationId, titre, actif, avecLibelle = false } = Astro.props;
+const connecte = !!Astro.locals.utilisateur;
+const retour = Astro.url.pathname + Astro.url.search;
+const libelleAjout = `Ajouter « ${titre} » aux favoris`;
+const libelleRetrait = `Retirer « ${titre} » des favoris`;
+---
+
+{
+  connecte ? (
+    <form method="post" action="/api/favoris" class="favori" data-favori>
+      <input type="hidden" name="publication_id" value={publicationId} />
+      <input type="hidden" name="retour" value={retour} />
+      <button
+        type="submit"
+        class:list={['favori__bouton', { 'favori__bouton--libelle': avecLibelle }]}
+        aria-pressed={actif ? 'true' : 'false'}
+        aria-label={avecLibelle ? undefined : actif ? libelleRetrait : libelleAjout}
+        data-libelle-ajout={libelleAjout}
+        data-libelle-retrait={libelleRetrait}
+      >
+        <Icone nom="favori" taille={22} plein={actif} />
+        {avecLibelle && <span data-texte>{actif ? 'Retirer des favoris' : 'Ajouter aux favoris'}</span>}
+      </button>
+    </form>
+  ) : (
+    <a
+      href={`/connexion?retour=${encodeURIComponent(retour)}`}
+      class:list={['favori__bouton', { 'favori__bouton--libelle': avecLibelle }]}
+      aria-label={avecLibelle ? undefined : `${libelleAjout} (connexion requise)`}
+      title="Connectez-vous pour gérer vos favoris"
+    >
+      <Icone nom="favori" taille={22} />
+      {avecLibelle && <span>Ajouter aux favoris</span>}
+    </a>
+  )
+}
+
+<script>
+  // Amélioration progressive : bascule du favori sans recharger la page.
+  document.addEventListener('submit', async (evenement) => {
+    const form = evenement.target;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-favori')) return;
+    evenement.preventDefault();
+    const bouton = form.querySelector<HTMLButtonElement>('button');
+    if (!bouton) return;
+    bouton.disabled = true;
+    try {
+      const reponse = await fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { accept: 'application/json' },
+      });
+      if (!reponse.ok) throw new Error();
+      const { favori } = (await reponse.json()) as { favori: boolean };
+      bouton.setAttribute('aria-pressed', String(favori));
+      bouton.querySelector('svg')?.setAttribute('fill', favori ? 'currentColor' : 'none');
+      const texte = bouton.querySelector('[data-texte]');
+      if (texte) texte.textContent = favori ? 'Retirer des favoris' : 'Ajouter aux favoris';
+      else bouton.setAttribute('aria-label', (favori ? bouton.dataset.libelleRetrait : bouton.dataset.libelleAjout) ?? '');
+    } catch {
+      form.submit();
+    } finally {
+      bouton.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .favori {
+    margin: 0;
+  }
+  .favori__bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-width: var(--hauteur-controle);
+    min-height: var(--hauteur-controle);
+    padding: 0;
+    border: 1px solid var(--color-bordure);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-noir);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .favori__bouton:hover {
+    border-color: var(--color-noir);
+  }
+  .favori__bouton[aria-pressed='true'] {
+    color: var(--color-erreur);
+    border-color: currentColor;
+  }
+  .favori:has(.favori__bouton--libelle) {
+    width: 100%;
+  }
+  .favori__bouton--libelle {
+    width: 100%;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-button);
+    border-color: var(--color-noir);
+  }
+</style>

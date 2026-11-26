@@ -1,0 +1,88 @@
+---
+/**
+ * Icônes de style ligne issues de Lucide (recommandé par la charte).
+ * Les icônes sont décoratives par défaut (aria-hidden) : le texte voisin
+ * ou un aria-label sur le bouton parent porte le sens.
+ */
+import Search from '@lucide/astro/icons/search';
+import Heart from '@lucide/astro/icons/heart';
+import MapPin from '@lucide/astro/icons/map-pin';
+import Flag from '@lucide/astro/icons/flag';
+import User from '@lucide/astro/icons/user';
+import Plus from '@lucide/astro/icons/plus';
+import Calendar from '@lucide/astro/icons/calendar';
+import Tag from '@lucide/astro/icons/tag';
+import Phone from '@lucide/astro/icons/phone';
+import Mail from '@lucide/astro/icons/mail';
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import X from '@lucide/astro/icons/x';
+import Menu from '@lucide/astro/icons/menu';
+import ChevronLeft from '@lucide/astro/icons/chevron-left';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import LogOut from '@lucide/astro/icons/log-out';
+import Store from '@lucide/astro/icons/store';
+import Clock from '@lucide/astro/icons/clock';
+import Pencil from '@lucide/astro/icons/pencil';
+import Lock from '@lucide/astro/icons/lock';
+import CircleCheck from '@lucide/astro/icons/circle-check';
+import Megaphone from '@lucide/astro/icons/megaphone';
+import Handshake from '@lucide/astro/icons/handshake';
+import ImagePlus from '@lucide/astro/icons/image-plus';
+import Settings from '@lucide/astro/icons/settings';
+import Eye from '@lucide/astro/icons/eye';
+import Send from '@lucide/astro/icons/send';
+import Shield from '@lucide/astro/icons/shield';
+
+const ICONES = {
+  recherche: Search,
+  favori: Heart,
+  lieu: MapPin,
+  signaler: Flag,
+  compte: User,
+  ajouter: Plus,
+  calendrier: Calendar,
+  etiquette: Tag,
+  telephone: Phone,
+  email: Mail,
+  message: MessageCircle,
+  fermer: X,
+  menu: Menu,
+  precedent: ChevronLeft,
+  suivant: ChevronRight,
+  deconnexion: LogOut,
+  enseigne: Store,
+  horloge: Clock,
+  modifier: Pencil,
+  cadenas: Lock,
+  valide: CircleCheck,
+  annonce: Megaphone,
+  accord: Handshake,
+  photo: ImagePlus,
+  reglages: Settings,
+  vue: Eye,
+  envoyer: Send,
+  admin: Shield,
+} as const;
+
+export type NomIcone = keyof typeof ICONES;
+
+interface Props {
+  nom: NomIcone;
+  taille?: number;
+  class?: string;
+  /** Remplit l'icône (ex. cœur des favoris actifs). */
+  plein?: boolean;
+}
+
+const { nom, taille = 20, class: classe, plein = false } = Astro.props;
+const Composant = ICONES[nom];
+---
+
+<Composant
+  size={taille}
+  class={classe}
+  aria-hidden="true"
+  focusable="false"
+  fill={plein ? 'currentColor' : 'none'}
+  stroke-width={2}
+/>

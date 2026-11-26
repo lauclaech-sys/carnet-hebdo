@@ -1,0 +1,21 @@
+# build
+dist/
+.astro/
+
+# dépendances
+node_modules/
+
+# données locales (base SQLite et photos téléversées)
+data/
+
+# environnement
+.env
+.env.production
+
+# journaux
+npm-debug.log*
+
+# système
+.DS_Store
+Thumbs.db
+~$*

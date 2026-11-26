@@ -1,0 +1,41 @@
+---
+import EspaceLayout from '../../layouts/EspaceLayout.astro';
+import CartePublication from '../../components/cards/CartePublication.astro';
+import { favorisDe } from '../../lib/interactions';
+import { lireFlash } from '../../lib/flash';
+
+const u = Astro.locals.utilisateur!;
+const favoris = favorisDe(u.id);
+const flash = lireFlash(Astro.cookies);
+---
+
+<EspaceLayout titre="Mes favoris" flash={flash}>
+  {
+    favoris.length === 0 ? (
+      <div class="vide">
+        <p>Vous n’avez pas encore de favori. Touchez le cœur d’une annonce pour la retrouver ici.</p>
+        <p>
+          <a href="/annonces" class="bouton bouton--principal">Afficher les annonces</a>
+        </p>
+      </div>
+    ) : (
+      <ul class="grille-cartes grille-cartes--4">
+        {favoris.map((p) => (
+          <li>
+            <CartePublication publication={p} favori />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</EspaceLayout>
+
+<style>
+  .vide {
+    background: var(--color-surface);
+    border: var(--border);
+    border-radius: var(--radius-card);
+    padding: var(--space-4);
+    text-align: center;
+  }
+</style>
