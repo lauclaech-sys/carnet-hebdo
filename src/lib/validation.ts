@@ -29,7 +29,7 @@ export interface ResultatFormulaire {
 export function lireFormulairePublication(form: FormData, categories: Categorie[], villes: Ville[]): ResultatFormulaire {
   const erreurs: Erreurs = {};
   const champs = [
-    'type', 'nature', 'categorie', 'ville', 'quartier', 'titre', 'description', 'prix', 'prix_a_debattre',
+    'type', 'nature', 'categorie', 'ville', 'quartier', 'titre', 'description', 'prix', 'prix_a_debattre', 'prix_reduit', 'prix_avant',
     'enseigne', 'avantage', 'conditions', 'lien', 'date_fin', 'contact_telephone', 'contact_whatsapp', 'contact_email',
   ];
   const valeurs = Object.fromEntries(champs.map((c) => [c, texte(form, c)]));
@@ -50,6 +50,15 @@ export function lireFormulairePublication(form: FormData, categories: Categorie[
 
   const prix = entier(valeurs.prix!);
   if (prix === undefined) erreurs.prix = 'Indiquez un prix en chiffres, sans décimales (ex. 25000).';
+
+  // Prix réduit : l'ancien prix (barré) doit être supérieur au prix actuel.
+  const reduit = valeurs.prix_reduit === 'on';
+  const prixAvant = reduit ? entier(valeurs.prix_avant!) : null;
+  if (reduit) {
+    if (prixAvant === undefined || prixAvant === null) erreurs.prix_avant = 'Indiquez le prix avant réduction, en chiffres (ex. 150000).';
+    else if (prix === null || prix === undefined) erreurs.prix = 'Indiquez le prix actuel (après réduction).';
+    else if (prixAvant <= prix) erreurs.prix_avant = 'Le prix avant doit être supérieur au prix actuel.';
+  }
 
   if (bonPlan) {
     if (!valeurs.enseigne) erreurs.enseigne = "Indiquez l'enseigne ou l'auteur de l'offre.";
@@ -85,6 +94,7 @@ export function lireFormulairePublication(form: FormData, categories: Categorie[
       titre: valeurs.titre!,
       description: valeurs.description!,
       prix: prix ?? null,
+      prix_avant: reduit && typeof prixAvant === 'number' ? prixAvant : null,
       prix_a_debattre: valeurs.prix_a_debattre === 'on',
       enseigne: valeurs.enseigne || null,
       avantage: valeurs.avantage || null,

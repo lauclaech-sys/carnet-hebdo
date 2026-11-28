@@ -1,0 +1,53 @@
+---
+/**
+ * Affiche l'ancien prix barré (s'il y a une réduction), le prix actuel et le
+ * pourcentage de réduction. Les lecteurs d'écran entendent « Prix avant… Prix actuel… ».
+ */
+import { formatPrix } from '../../utils/format';
+
+interface Props {
+  prix: number | null;
+  prixAvant?: number | null;
+}
+
+const { prix, prixAvant } = Astro.props;
+const reduction =
+  prix !== null && prixAvant && prixAvant > prix ? Math.round(((prixAvant - prix) / prixAvant) * 100) : null;
+---
+
+{
+  reduction !== null && prixAvant ? (
+    <>
+      <s class="prix-barre__avant">
+        <span class="visuellement-cache">Prix avant : </span>
+        {formatPrix(prixAvant)}
+      </s>
+      <span>
+        <span class="visuellement-cache">Prix actuel : </span>
+        {formatPrix(prix)}
+      </span>
+      {reduction > 0 && <span class="prix-barre__pourcentage">-{reduction} %</span>}
+    </>
+  ) : (
+    prix !== null && <span>{formatPrix(prix)}</span>
+  )
+}
+
+<style>
+  .prix-barre__avant {
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: 0.75em;
+    color: var(--color-text-muted);
+  }
+  .prix-barre__pourcentage {
+    align-self: center;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--color-erreur);
+    color: var(--color-blanc);
+    font-family: var(--font-body);
+    font-size: var(--fs-small);
+    font-weight: 700;
+  }
+</style>

@@ -14,6 +14,7 @@ import Message from '../ui/Message.astro';
 import Icone from '../ui/Icone.astro';
 import PartageAnnonce from './PartageAnnonce.astro';
 import IconeReseau from '../ui/IconeReseau.astro';
+import PrixBarre from '../ui/PrixBarre.astro';
 import { urlVideo, type Video } from '../../lib/videos';
 import { urlPhoto } from '../../lib/photos';
 
@@ -112,7 +113,7 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
         {(p.prix !== null || p.avantage) && (
           <p class="fiche__prix">
             {bonPlan && p.avantage && <span class="fiche__avantage">{p.avantage}</span>}
-            {p.prix !== null && <span>{formatPrix(p.prix)}</span>}
+            <PrixBarre prix={p.prix} prixAvant={p.prix_avant} />
             {!!p.prix_a_debattre && <span class="fiche__debattre">à débattre</span>}
           </p>
         )}

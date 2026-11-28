@@ -35,6 +35,8 @@ let valeurs: Record<string, string> = {
   description: p.description,
   prix: p.prix === null ? '' : String(p.prix),
   prix_a_debattre: p.prix_a_debattre ? 'on' : '',
+  prix_reduit: p.prix_avant !== null ? 'on' : '',
+  prix_avant: p.prix_avant === null ? '' : String(p.prix_avant),
   enseigne: p.enseigne ?? '',
   avantage: p.avantage ?? '',
   conditions: p.conditions ?? '',

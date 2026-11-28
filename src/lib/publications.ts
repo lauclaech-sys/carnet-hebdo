@@ -191,6 +191,8 @@ export interface DonneesPublication {
   titre: string;
   description: string;
   prix: number | null;
+  /** Prix avant réduction, affiché barré. */
+  prix_avant: number | null;
   prix_a_debattre: boolean;
   enseigne: string | null;
   avantage: string | null;
@@ -213,6 +215,7 @@ function valeurs(d: DonneesPublication) {
     titre: d.titre,
     description: d.description,
     prix: d.prix,
+    prix_avant: d.prix_avant,
     prix_a_debattre: d.prix_a_debattre ? 1 : 0,
     enseigne: bonPlan ? d.enseigne : null,
     avantage: bonPlan ? d.avantage : null,
@@ -231,9 +234,9 @@ export function creerPublication(d: DonneesPublication, utilisateurId: number): 
     const r = db()
       .prepare(
         `INSERT INTO publications (slug, utilisateur_id, type, nature, categorie_id, ville_id, quartier, titre, description,
-          prix, prix_a_debattre, enseigne, avantage, conditions, lien, date_fin, contact_telephone, contact_whatsapp, contact_email)
+          prix, prix_avant, prix_a_debattre, enseigne, avantage, conditions, lien, date_fin, contact_telephone, contact_whatsapp, contact_email)
          VALUES (:slug, :utilisateur_id, :type, :nature, :categorie_id, :ville_id, :quartier, :titre, :description,
-          :prix, :prix_a_debattre, :enseigne, :avantage, :conditions, :lien, :date_fin, :contact_telephone, :contact_whatsapp, :contact_email)`,
+          :prix, :prix_avant, :prix_a_debattre, :enseigne, :avantage, :conditions, :lien, :date_fin, :contact_telephone, :contact_whatsapp, :contact_email)`,
       )
       .run({ ...valeurs(d), slug: `tmp-${crypto.randomUUID()}`, utilisateur_id: utilisateurId });
     const id = Number(r.lastInsertRowid);
@@ -250,7 +253,7 @@ export function modifierPublication(id: number, d: DonneesPublication, statutApr
   db()
     .prepare(
       `UPDATE publications SET type = :type, nature = :nature, categorie_id = :categorie_id, ville_id = :ville_id,
-        quartier = :quartier, titre = :titre, description = :description, prix = :prix, prix_a_debattre = :prix_a_debattre,
+        quartier = :quartier, titre = :titre, description = :description, prix = :prix, prix_avant = :prix_avant, prix_a_debattre = :prix_a_debattre,
         enseigne = :enseigne, avantage = :avantage, conditions = :conditions, lien = :lien, date_fin = :date_fin,
         contact_telephone = :contact_telephone, contact_whatsapp = :contact_whatsapp, contact_email = :contact_email,
         modifie_le = datetime('now') WHERE id = :id`,

@@ -6,10 +6,11 @@
 import type { Publication } from '../../lib/types';
 import { urlPublication } from '../../lib/types';
 import { srcsetPhoto, urlPhoto } from '../../lib/photos';
-import { estExpiree, formatDate, formatDateRelative, formatPrix, isoDate, versDate } from '../../utils/format';
+import { estExpiree, formatDate, formatDateRelative, isoDate, versDate } from '../../utils/format';
 import BoutonFavori from '../ui/BoutonFavori.astro';
 import PhotoParDefaut from '../ui/PhotoParDefaut.astro';
 import Icone from '../ui/Icone.astro';
+import PrixBarre from '../ui/PrixBarre.astro';
 
 interface Props {
   publication: Publication;
@@ -84,7 +85,7 @@ const lien = urlPublication(p);
       (p.avantage || p.prix !== null) && (
         <p class="carte__prix">
           {bonPlan && p.avantage && <span class="carte__avantage">{p.avantage}</span>}
-          {p.prix !== null && <span>{formatPrix(p.prix)}</span>}
+          <PrixBarre prix={p.prix} prixAvant={p.prix_avant} />
           {!!p.prix_a_debattre && <span class="carte__debattre">à débattre</span>}
         </p>
       )

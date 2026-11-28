@@ -276,4 +276,9 @@ export const MIGRATIONS: Migration[] = [
   /* 7 — Rubrique « Bébé et puériculture » (après « Mode », ordre 400)    */
   /* ------------------------------------------------------------------ */
   (base) => ajouterRubrique(base, RUBRIQUE_BEBE, 450),
+
+  /* ------------------------------------------------------------------ */
+  /* 8 — Prix avant réduction (affiché barré à côté du prix actuel)     */
+  /* ------------------------------------------------------------------ */
+  `ALTER TABLE publications ADD COLUMN prix_avant INTEGER;`,
 ];

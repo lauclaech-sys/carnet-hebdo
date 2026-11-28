@@ -3,11 +3,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import CartePublication from '../../../components/cards/CartePublication.astro';
 import Galerie from '../../../components/fiche/Galerie.astro';
 import Icone from '../../../components/ui/Icone.astro';
+import PrixBarre from '../../../components/ui/PrixBarre.astro';
 import { changerStatut, parId, photosDe } from '../../../lib/publications';
 import { urlVideo, videoDe } from '../../../lib/videos';
 import { moderationAPriori, statutApresSoumission } from '../../../lib/moderation';
 import { definirFlash } from '../../../lib/flash';
-import { formatDate, formatPrix } from '../../../utils/format';
+import { formatDate } from '../../../utils/format';
 
 const utilisateur = Astro.locals.utilisateur!;
 const p = parId(Number(Astro.params.id));
@@ -63,7 +64,12 @@ const bonPlan = p.type === 'bon_plan';
         )}
         <h3 class="apercu__nom">{p.titre}</h3>
         {bonPlan && p.enseigne && <p><strong>{p.enseigne}</strong>{p.avantage && ` — ${p.avantage}`}</p>}
-        {p.prix !== null && <p class="apercu__prix">{formatPrix(p.prix)}{p.prix_a_debattre ? ' (à débattre)' : ''}</p>}
+        {p.prix !== null && (
+          <p class="apercu__prix">
+            <PrixBarre prix={p.prix} prixAvant={p.prix_avant} />
+            {p.prix_a_debattre ? ' (à débattre)' : ''}
+          </p>
+        )}
         <p class="texte-secondaire">
           {p.categorie_nom} · {p.ville_nom}{p.quartier && `, ${p.quartier}`}
           {p.date_fin && ` · jusqu’au ${formatDate(p.date_fin)}`}
@@ -125,6 +131,10 @@ const bonPlan = p.type === 'bon_plan';
     font-size: var(--fs-h2);
   }
   .apercu__prix {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px var(--space-1);
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: var(--fs-prix);

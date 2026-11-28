@@ -70,6 +70,8 @@ export interface Publication {
   titre: string;
   description: string;
   prix: number | null;
+  /** Prix avant réduction (FCFA), affiché barré ; null s'il n'y a pas de réduction. */
+  prix_avant: number | null;
   prix_a_debattre: number;
   enseigne: string | null;
   avantage: string | null;

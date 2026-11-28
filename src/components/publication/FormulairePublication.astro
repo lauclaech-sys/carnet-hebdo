@@ -87,13 +87,23 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
 
     <div class="grille-2">
       <Champ id="prix" libelle="Prix en FCFA" valeur={v.prix} inputmode="numeric" placeholder="Ex. 25000"
-        aide="Laissez vide si le prix ne s’applique pas. 0 = gratuit." erreur={erreurs.prix} />
-      <div class="champ champ--case">
+        aide="Laissez vide si le prix ne s’applique pas. 0 = gratuit. En cas de réduction, c’est le prix actuel." erreur={erreurs.prix} />
+      <div class="champ champ--case cases-prix">
         <label class="case">
           <input type="checkbox" name="prix_a_debattre" checked={v.prix_a_debattre === 'on'} />
           Prix à débattre
         </label>
+        <label class="case">
+          <input type="checkbox" name="prix_reduit" checked={v.prix_reduit === 'on'} data-prix-reduit
+            aria-controls="bloc-prix-avant" />
+          Prix réduit (afficher l’ancien prix barré)
+        </label>
       </div>
+    </div>
+    <div id="bloc-prix-avant" class="prix-avant" data-bloc-prix-avant>
+      <Champ id="prix_avant" libelle="Prix avant réduction, en FCFA" valeur={v.prix_avant} inputmode="numeric" placeholder="Ex. 150000"
+        aide="Affiché barré à côté du prix actuel, avec le pourcentage de réduction. À remplir seulement si la case « Prix réduit » est cochée."
+        erreur={erreurs.prix_avant} />
     </div>
   </section>
 
@@ -302,6 +312,21 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
       });
     });
 
+    /* ---------- Prix réduit : le champ « Prix avant » n'apparaît que si la case est cochée ---------- */
+    const caseReduit = form.querySelector<HTMLInputElement>('[data-prix-reduit]');
+    const blocPrixAvant = form.querySelector<HTMLElement>('[data-bloc-prix-avant]');
+    if (caseReduit && blocPrixAvant) {
+      const majPrixAvant = () => {
+        blocPrixAvant.hidden = !caseReduit.checked;
+        caseReduit.setAttribute('aria-expanded', String(caseReduit.checked));
+      };
+      caseReduit.addEventListener('change', () => {
+        majPrixAvant();
+        if (caseReduit.checked) blocPrixAvant.querySelector('input')?.focus();
+      });
+      majPrixAvant();
+    }
+
     /* ---------- Vidéo : aperçu et contrôle de la durée avant l'envoi ---------- */
     const champVideo = form.querySelector<HTMLInputElement>('[data-champ-video]')!;
     const apercuVideo = form.querySelector<HTMLVideoElement>('[data-apercu-video]')!;
@@ -490,6 +515,13 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
     height: 120px;
     object-fit: cover;
     border-radius: var(--radius-button);
+  }
+  .cases-prix {
+    justify-content: flex-end;
+    gap: 0;
+  }
+  .prix-avant[hidden] {
+    display: none;
   }
   .champ--video {
     margin-top: var(--space-3);
