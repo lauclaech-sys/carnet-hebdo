@@ -8,6 +8,9 @@ import { db } from '../../lib/db';
 import { hacherMotDePasse, verifierMotDePasse } from '../../lib/motDePasse';
 import { definirFlash, lireFlash } from '../../lib/flash';
 import { texte, type Erreurs } from '../../lib/validation';
+import { aUnMotDePasse, comptesExternesDe } from '../../lib/comptesExternes';
+import { fournisseursActifs, NOMS_FOURNISSEURS } from '../../lib/oauth';
+import { LOGOS } from '../../data/logosConnexion';
 
 const u = Astro.locals.utilisateur!;
 const villes = listerVilles();
@@ -46,8 +49,10 @@ if (Astro.request.method === 'POST') {
   let nouveauHash: string | null = null;
   if (nouveau) {
     const ligne = db().prepare('SELECT mot_de_passe_hash AS h FROM utilisateurs WHERE id = ?').get(u.id) as { h: string };
-    if (!(await verifierMotDePasse(actuel, ligne.h))) erreurs.mot_de_passe_actuel = 'Mot de passe actuel incorrect.';
-    else if (nouveau.length < 8) erreurs.nouveau_mot_de_passe = 'Au moins 8 caractères.';
+    // Un compte créé avec Google, Facebook ou TikTok n'a pas encore de mot de passe : pas de vérification.
+    if (ligne.h.startsWith('scrypt$') && !(await verifierMotDePasse(actuel, ligne.h))) {
+      erreurs.mot_de_passe_actuel = 'Mot de passe actuel incorrect.';
+    } else if (nouveau.length < 8) erreurs.nouveau_mot_de_passe = 'Au moins 8 caractères.';
     else nouveauHash = await hacherMotDePasse(nouveau);
   }
 
@@ -74,6 +79,9 @@ if (Astro.request.method === 'POST') {
   }
 }
 const flash = lireFlash(Astro.cookies);
+const avecMotDePasse = aUnMotDePasse(u.id);
+const relies = comptesExternesDe(u.id);
+const disponibles = fournisseursActifs();
 ---
 
 <EspaceLayout titre="Coordonnées et préférences" flash={flash}>
@@ -103,18 +111,62 @@ const flash = lireFlash(Astro.cookies);
     </fieldset>
 
     <fieldset>
-      <legend class="profil__legende">Changer de mot de passe (facultatif)</legend>
+      <legend class="profil__legende">{avecMotDePasse ? 'Changer de mot de passe (facultatif)' : 'Créer un mot de passe (facultatif)'}</legend>
+      {!avecMotDePasse && <p class="aide">Votre compte a été créé avec un service externe. Un mot de passe vous permettra aussi de vous connecter avec votre e-mail ou votre téléphone.</p>}
       <div class="grille-2">
-        <Champ id="mot_de_passe_actuel" libelle="Mot de passe actuel" type="password" autocomplete="current-password" erreur={erreurs.mot_de_passe_actuel} />
+        {avecMotDePasse && <Champ id="mot_de_passe_actuel" libelle="Mot de passe actuel" type="password" autocomplete="current-password" erreur={erreurs.mot_de_passe_actuel} />}
         <Champ id="nouveau_mot_de_passe" libelle="Nouveau mot de passe" type="password" autocomplete="new-password" aide="Au moins 8 caractères." erreur={erreurs.nouveau_mot_de_passe} />
       </div>
     </fieldset>
 
     <button type="submit" class="bouton bouton--principal">Enregistrer</button>
   </form>
+
+  {
+    disponibles.length > 0 && (
+      <section class="carte-formulaire profil comptes-relies" aria-labelledby="titre-comptes-relies">
+        <h3 id="titre-comptes-relies" class="profil__legende">Comptes reliés</h3>
+        <p class="aide">Reliez un compte pour vous connecter en un clic.</p>
+        <ul>
+          {disponibles.map((f) => (
+            <li>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d={LOGOS[f]} fill="currentColor" /></svg>
+              <span>{NOMS_FOURNISSEURS[f]}</span>
+              {relies.includes(f) ? (
+                <span class="badge badge--succes">Relié</span>
+              ) : (
+                <a href={`/auth/${f}`} class="bouton bouton--secondaire bouton--petit">Relier mon compte {NOMS_FOURNISSEURS[f]}</a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
 </EspaceLayout>
 
 <style>
+  .comptes-relies {
+    margin-top: var(--space-3);
+  }
+  .comptes-relies ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .comptes-relies li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--hauteur-controle);
+  }
+  .comptes-relies li > span:first-of-type {
+    flex: 1;
+    font-weight: 500;
+  }
   .profil {
     max-width: 800px;
   }

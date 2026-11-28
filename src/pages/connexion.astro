@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Champ from '../components/ui/Champ.astro';
+import BoutonsConnexionExterne from '../components/ui/BoutonsConnexionExterne.astro';
 import Message from '../components/ui/Message.astro';
 import { authentifier, ouvrirSession, retourSur } from '../lib/auth';
 import { estHttps } from '../lib/securite';
@@ -43,6 +44,7 @@ if (Astro.request.method === 'POST') {
     }
 
     <form method="post" class="carte-formulaire">
+      <BoutonsConnexionExterne retour={retour} />
       {erreur && <Message flash={{ type: 'erreur', message: erreur }} />}
       <Champ id="identifiant" libelle="E-mail ou numéro de téléphone" valeur={identifiant} obligatoire autocomplete="username" />
       <Champ id="mot_de_passe" libelle="Mot de passe" type="password" obligatoire autocomplete="current-password" />

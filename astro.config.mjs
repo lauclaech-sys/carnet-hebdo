@@ -34,6 +34,13 @@ export default defineConfig({
       MODERATION_A_PRIORI: envField.string({ context: 'server', access: 'public', optional: true, default: '1' }),
       // Code de vérification Google Search Console (méthode « Balise HTML »), facultatif.
       GOOGLE_SITE_VERIFICATION: envField.string({ context: 'server', access: 'public', optional: true }),
+      // Connexion avec Google, Facebook et TikTok : un bouton n'apparaît que si ses deux clés sont définies.
+      GOOGLE_CLIENT_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GOOGLE_CLIENT_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      FACEBOOK_APP_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
+      FACEBOOK_APP_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      TIKTOK_CLIENT_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
+      TIKTOK_CLIENT_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
   },
 });

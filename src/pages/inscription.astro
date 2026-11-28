@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Champ from '../components/ui/Champ.astro';
+import BoutonsConnexionExterne from '../components/ui/BoutonsConnexionExterne.astro';
 import ResumeErreurs from '../components/ui/ResumeErreurs.astro';
 import { listerVilles } from '../lib/referentiel';
 import { emailValide, inscrire, normaliserTelephone, ouvrirSession, retourSur, telephoneValide, trouverParIdentifiant } from '../lib/auth';
@@ -57,6 +58,7 @@ if (Astro.request.method === 'POST') {
     </header>
 
     <form method="post" class="carte-formulaire" novalidate>
+      <BoutonsConnexionExterne retour={retour} />
       <ResumeErreurs erreurs={erreurs} ids={{ conditions: 'conditions' }} />
       <p class="aide">Les champs marqués d’un <span class="obligatoire">*</span> sont obligatoires.</p>
 

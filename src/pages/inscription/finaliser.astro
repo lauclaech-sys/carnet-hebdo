@@ -1,0 +1,102 @@
+---
+/**
+ * Fin d'inscription après une première connexion avec Google, Facebook ou TikTok :
+ * le visiteur confirme son nom, choisit sa ville et, si le service ne l'a pas
+ * fourni (TikTok), indique un e-mail ou un téléphone.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Champ from '../../components/ui/Champ.astro';
+import ResumeErreurs from '../../components/ui/ResumeErreurs.astro';
+import { listerVilles } from '../../lib/referentiel';
+import { emailValide, normaliserTelephone, ouvrirSession, retourSur, telephoneValide, trouverParIdentifiant } from '../../lib/auth';
+import {
+  COOKIE_INSCRIPTION,
+  creerUtilisateurExterne,
+  fermerInscriptionExterne,
+  lireInscriptionExterne,
+} from '../../lib/comptesExternes';
+import { NOMS_FOURNISSEURS } from '../../lib/oauth';
+import { definirFlash } from '../../lib/flash';
+import { estHttps } from '../../lib/securite';
+import { texte, type Erreurs } from '../../lib/validation';
+
+const jeton = Astro.cookies.get(COOKIE_INSCRIPTION)?.value;
+const ins = lireInscriptionExterne(jeton);
+if (!ins || !jeton) {
+  definirFlash(Astro.cookies, { type: 'erreur', message: 'Cette inscription a expiré. Veuillez recommencer.' });
+  return Astro.redirect('/inscription', 303);
+}
+
+const service = NOMS_FOURNISSEURS[ins.fournisseur];
+const villes = listerVilles();
+let erreurs: Erreurs = {};
+let v: Record<string, string> = { nom: ins.nom ?? '', identifiant: ins.email ?? '', ville: '' };
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  v = { nom: texte(form, 'nom', 60), identifiant: texte(form, 'identifiant', 120), ville: texte(form, 'ville') };
+
+  if (v.nom!.length < 2) erreurs.nom = 'Indiquez le nom qui sera affiché sur vos annonces.';
+  const estEmail = v.identifiant!.includes('@');
+  if (estEmail ? !emailValide(v.identifiant!) : !telephoneValide(v.identifiant!)) {
+    erreurs.identifiant = 'Indiquez une adresse e-mail valide ou un numéro à 9 chiffres (ex. 06 123 45 67).';
+  } else if (trouverParIdentifiant(v.identifiant!)) {
+    erreurs.identifiant = 'Un compte existe déjà avec cet identifiant. Connectez-vous avec votre mot de passe, puis reliez votre compte depuis « Mon espace ».';
+  }
+  const ville = villes.find((x) => String(x.id) === v.ville);
+  if (!ville) erreurs.ville = 'Choisissez votre ville.';
+  if (form.get('conditions') !== 'on') erreurs.conditions = 'Acceptez les conditions d’utilisation pour créer un compte.';
+
+  if (Object.keys(erreurs).length === 0) {
+    const id = creerUtilisateurExterne(ins, {
+      nom_affiche: v.nom!,
+      email: estEmail ? v.identifiant! : null,
+      telephone: estEmail ? null : normaliserTelephone(v.identifiant!),
+      ville_id: ville!.id,
+    });
+    fermerInscriptionExterne(jeton);
+    Astro.cookies.delete(COOKIE_INSCRIPTION, { path: '/' });
+    ouvrirSession(Astro.cookies, id, estHttps(Astro.request, Astro.url));
+    definirFlash(Astro.cookies, { type: 'succes', message: `Bienvenue ${v.nom} ! Votre compte est créé.` });
+    return Astro.redirect(retourSur(ins.retour), 303);
+  }
+}
+---
+
+<BaseLayout titre="Terminer mon inscription" noindex>
+  <div class="conteneur conteneur-etroit">
+    <header class="page-titre">
+      <h1>Terminer mon inscription</h1>
+      <p>Vous êtes connecté avec {service}. Il ne manque que quelques informations pour créer votre compte Carnet Hebdo.</p>
+    </header>
+
+    <form method="post" class="carte-formulaire" novalidate>
+      <ResumeErreurs erreurs={erreurs} ids={{ conditions: 'conditions' }} />
+      <p class="aide">Les champs marqués d’un <span class="obligatoire">*</span> sont obligatoires.</p>
+
+      <Champ id="nom" libelle="Nom affiché" valeur={v.nom} obligatoire autocomplete="nickname" maxlength={60}
+        aide="Ce nom apparaîtra sur vos publications." erreur={erreurs.nom} />
+
+      <Champ id="identifiant" libelle="E-mail ou numéro de téléphone" valeur={v.identifiant} obligatoire autocomplete="email"
+        aide="Pour vous contacter au sujet de votre compte et vous reconnecter." erreur={erreurs.identifiant} />
+
+      <Champ id="ville" libelle="Ville" obligatoire erreur={erreurs.ville}>
+        <select id="ville" name="ville" required aria-invalid={erreurs.ville ? 'true' : undefined} aria-describedby={erreurs.ville ? 'ville-erreur' : undefined}>
+          <option value="">Choisir votre ville</option>
+          {villes.map((x) => <option value={x.id} selected={String(x.id) === v.ville}>{x.nom}</option>)}
+        </select>
+      </Champ>
+
+      <div class="champ">
+        <label class="case">
+          <input type="checkbox" id="conditions" name="conditions" required aria-invalid={erreurs.conditions ? 'true' : undefined}
+            aria-describedby={erreurs.conditions ? 'conditions-erreur' : undefined} />
+          <span>J’accepte les <a href="/conditions-utilisation" target="_blank">conditions d’utilisation<span class="visuellement-cache"> (nouvel onglet)</span></a>.</span>
+        </label>
+        {erreurs.conditions && <p class="erreur-champ" id="conditions-erreur">{erreurs.conditions}</p>}
+      </div>
+
+      <button type="submit" class="bouton bouton--principal bouton--bloc">Créer mon compte</button>
+    </form>
+  </div>
+</BaseLayout>

@@ -1,0 +1,100 @@
+---
+/**
+ * Boutons « Continuer avec Google / Facebook / TikTok ».
+ * Seuls les services dont les clés sont configurées sont affichés ;
+ * sans aucun service configuré, le composant n'affiche rien.
+ */
+import { fournisseursActifs, NOMS_FOURNISSEURS } from '../../lib/oauth';
+import { LOGOS } from '../../data/logosConnexion';
+
+interface Props {
+  /** Page où revenir après la connexion. */
+  retour?: string;
+  /** Texte du séparateur affiché sous les boutons. */
+  separateur?: string;
+}
+
+const { retour, separateur = 'ou avec votre e-mail ou téléphone' } = Astro.props;
+const fournisseurs = fournisseursActifs();
+const suffixe = retour ? `?retour=${encodeURIComponent(retour)}` : '';
+---
+
+{
+  fournisseurs.length > 0 && (
+    <div class="externes">
+      <ul class="externes__liste">
+        {fournisseurs.map((f) => (
+          <li>
+            <a href={`/auth/${f}${suffixe}`} class={`bouton externes__bouton externes__bouton--${f}`} rel="nofollow">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                <path d={LOGOS[f]} fill="currentColor" />
+              </svg>
+              Continuer avec {NOMS_FOURNISSEURS[f]}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="externes__separateur">
+        <span>{separateur}</span>
+      </p>
+    </div>
+  )
+}
+
+<style>
+  .externes {
+    margin-bottom: var(--space-3);
+  }
+  .externes__liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .externes__bouton {
+    width: 100%;
+    border-color: var(--color-bordure);
+    background: var(--color-surface);
+    color: var(--color-noir);
+  }
+  .externes__bouton:hover {
+    border-color: var(--color-noir);
+  }
+  .externes__bouton--google svg {
+    color: var(--color-google);
+  }
+  .externes__bouton--facebook {
+    background: var(--color-facebook);
+    border-color: var(--color-facebook);
+    color: var(--color-blanc);
+  }
+  .externes__bouton--tiktok {
+    background: var(--color-tiktok);
+    border-color: var(--color-tiktok);
+    color: var(--color-blanc);
+  }
+  .externes__bouton--facebook:hover,
+  .externes__bouton--tiktok:hover {
+    border-color: var(--color-jaune);
+  }
+  .externes__bouton--facebook:focus-visible,
+  .externes__bouton--tiktok:focus-visible {
+    outline-color: var(--color-noir);
+  }
+  .externes__separateur {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  .externes__separateur::before,
+  .externes__separateur::after {
+    content: '';
+    flex: 1;
+    border-top: var(--border);
+  }
+</style>

@@ -216,4 +216,31 @@ export const MIGRATIONS: Migration[] = [
     `);
     appliquerArborescence(base);
   },
+
+  /* ------------------------------------------------------------------ */
+  /* 4 — Connexion avec Google, Facebook et TikTok                        */
+  /* ------------------------------------------------------------------ */
+  `
+  -- Comptes externes reliés à un utilisateur (un utilisateur peut en avoir plusieurs).
+  CREATE TABLE comptes_externes (
+    fournisseur    TEXT NOT NULL CHECK (fournisseur IN ('google', 'facebook', 'tiktok')),
+    id_externe     TEXT NOT NULL,
+    utilisateur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    cree_le        TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (fournisseur, id_externe)
+  );
+  CREATE INDEX idx_comptes_externes_utilisateur ON comptes_externes(utilisateur_id);
+
+  -- Inscription en cours après une première connexion externe : le visiteur doit encore
+  -- choisir sa ville et, si le service ne l'a pas fourni (TikTok), un e-mail ou un téléphone.
+  CREATE TABLE inscriptions_externes (
+    jeton_hash  TEXT PRIMARY KEY,
+    fournisseur TEXT NOT NULL,
+    id_externe  TEXT NOT NULL,
+    nom         TEXT,
+    email       TEXT,
+    retour      TEXT,
+    expire_le   TEXT NOT NULL
+  );
+  `,
 ];
