@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Champ from '../../components/ui/Champ.astro';
+import ResumeErreurs from '../../components/ui/ResumeErreurs.astro';
+import { ouvrirSession } from '../../lib/auth';
+import { reinitialiserMotDePasse, utilisateurDuLien } from '../../lib/reinitialisation';
+import { definirFlash } from '../../lib/flash';
+import { estHttps } from '../../lib/securite';
+import type { Erreurs } from '../../lib/validation';
+
+const jeton = Astro.url.searchParams.get('jeton');
+const u = utilisateurDuLien(jeton);
+let erreurs: Erreurs = {};
+
+if (u && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const mdp = String(form.get('mot_de_passe') ?? '');
+  const confirmation = String(form.get('confirmation') ?? '');
+  if (mdp.length < 8) erreurs.mot_de_passe = 'Le mot de passe doit contenir au moins 8 caractères.';
+  else if (mdp !== confirmation) erreurs.confirmation = 'Les deux mots de passe ne sont pas identiques.';
+
+  if (Object.keys(erreurs).length === 0) {
+    await reinitialiserMotDePasse(u.id, mdp);
+    ouvrirSession(Astro.cookies, u.id, estHttps(Astro.request, Astro.url));
+    definirFlash(Astro.cookies, {
+      type: 'succes',
+      message: 'Votre nouveau mot de passe est enregistré. Vous êtes connecté, et déconnecté de vos autres appareils.',
+    });
+    return Astro.redirect('/mon-espace', 303);
+  }
+}
+---
+
+<BaseLayout titre="Nouveau mot de passe" noindex>
+  <!-- Le lien contient un jeton : on évite qu'il soit transmis à d'autres sites.
+       (« same-origin » et non « no-referrer » : ce dernier enverrait une origine vide,
+       refusée par la protection contre les envois depuis un autre site.) -->
+  <meta name="referrer" content="same-origin" slot="head" />
+  <div class="conteneur conteneur-etroit">
+    <header class="page-titre">
+      <h1>Nouveau mot de passe</h1>
+      {u && <p>Choisissez un nouveau mot de passe pour le compte de {u.nom_affiche}.</p>}
+    </header>
+
+    {
+      u ? (
+        <form method="post" class="carte-formulaire" novalidate>
+          <ResumeErreurs erreurs={erreurs} />
+          <Champ id="mot_de_passe" libelle="Nouveau mot de passe" type="password" obligatoire autocomplete="new-password"
+            minlength={8} aide="Au moins 8 caractères." erreur={erreurs.mot_de_passe} />
+          <Champ id="confirmation" libelle="Confirmer le mot de passe" type="password" obligatoire autocomplete="new-password"
+            erreur={erreurs.confirmation} />
+          <button type="submit" class="bouton bouton--principal bouton--bloc">Enregistrer le nouveau mot de passe</button>
+        </form>
+      ) : (
+        <div class="carte-formulaire">
+          <div class="message message--erreur" role="alert">
+            <p>Ce lien n’est plus valable : il a expiré (1 heure) ou a déjà été utilisé.</p>
+          </div>
+          <p>
+            <a href="/mot-de-passe-oublie" class="bouton bouton--principal bouton--bloc">Recevoir un nouveau lien</a>
+          </p>
+        </div>
+      )
+    }
+  </div>
+</BaseLayout>

@@ -1,0 +1,71 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Champ from '../components/ui/Champ.astro';
+import Message from '../components/ui/Message.astro';
+import { emailValide } from '../lib/auth';
+import { demanderReinitialisation } from '../lib/reinitialisation';
+import { texte } from '../lib/validation';
+
+let email = '';
+let erreur = '';
+let envoye = false;
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  email = texte(form, 'email', 120);
+  if (!emailValide(email)) {
+    erreur = 'Indiquez l’adresse e-mail de votre compte (ex. nom@exemple.com).';
+  } else {
+    const origine = import.meta.env.DEV ? Astro.url.origin : (Astro.site ?? Astro.url).origin;
+    // Envoi en arrière-plan : la réponse ne trahit pas, par sa durée, l'existence du compte.
+    void demanderReinitialisation(email, origine).catch((e) => console.error('[mot de passe oublié]', e));
+    envoye = true;
+  }
+}
+---
+
+<BaseLayout titre="Mot de passe oublié" description="Recevez un lien pour choisir un nouveau mot de passe Carnet Hebdo." noindex>
+  <div class="conteneur conteneur-etroit">
+    <header class="page-titre">
+      <h1>Mot de passe oublié</h1>
+      <p>Indiquez l’adresse e-mail de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe.</p>
+    </header>
+
+    {
+      envoye ? (
+        <div class="carte-formulaire">
+          <Message
+            flash={{
+              type: 'succes',
+              message: `Si un compte existe avec l’adresse ${email}, un e-mail vient de lui être envoyé. Le lien est valable 1 heure.`,
+            }}
+          />
+          <p>Pensez à regarder dans vos courriers indésirables (spam) si vous ne le trouvez pas.</p>
+          <p class="formulaire-bas">
+            <a href="/connexion">Retour à la connexion</a>
+          </p>
+        </div>
+      ) : (
+        <form method="post" class="carte-formulaire" novalidate>
+          {erreur && <Message flash={{ type: 'erreur', message: erreur }} />}
+          <Champ id="email" libelle="Adresse e-mail" type="email" valeur={email} obligatoire autocomplete="email" />
+          <button type="submit" class="bouton bouton--principal bouton--bloc">Recevoir le lien</button>
+          <p class="aide formulaire-bas">
+            Votre compte a été créé avec un numéro de téléphone uniquement ? <a href="/nous-joindre">Contactez l’équipe</a>,
+            en indiquant ce numéro.
+          </p>
+          <p class="formulaire-bas">
+            <a href="/connexion">Retour à la connexion</a>
+          </p>
+        </form>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .formulaire-bas {
+    margin: var(--space-3) 0 0;
+    text-align: center;
+  }
+</style>

@@ -76,6 +76,7 @@ const imageAbsolue = new URL(image, Astro.site ?? Astro.url).href;
     <meta name="twitter:image" content={imageAbsolue} />
 
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
+    <slot name="head" />
   </head>
   <body class={classeCorps}>
     <a class="lien-evitement" href="#contenu">Aller au contenu</a>

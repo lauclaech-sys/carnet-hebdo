@@ -258,4 +258,17 @@ export const MIGRATIONS: Migration[] = [
     cree_le        TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `,
+
+  /* ------------------------------------------------------------------ */
+  /* 6 — Mot de passe oublié : liens de réinitialisation à usage unique  */
+  /* ------------------------------------------------------------------ */
+  `
+  CREATE TABLE reinitialisations_mdp (
+    jeton_hash     TEXT PRIMARY KEY,          -- le jeton envoyé par e-mail est stocké haché
+    utilisateur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    expire_le      TEXT NOT NULL,
+    cree_le        TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX idx_reinitialisations_utilisateur ON reinitialisations_mdp(utilisateur_id, cree_le);
+  `,
 ];

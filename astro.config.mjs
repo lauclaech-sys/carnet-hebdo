@@ -41,6 +41,14 @@ export default defineConfig({
       FACEBOOK_APP_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       TIKTOK_CLIENT_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       TIKTOK_CLIENT_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Envoi des e-mails (mot de passe oublié) via le serveur de Google Workspace.
+      // SMTP_USER : adresse Google Workspace qui envoie ; SMTP_PASSWORD : mot de passe d'application Google.
+      SMTP_HOST: envField.string({ context: 'server', access: 'secret', optional: true, default: 'smtp.gmail.com' }),
+      SMTP_PORT: envField.number({ context: 'server', access: 'secret', optional: true, default: 465 }),
+      SMTP_USER: envField.string({ context: 'server', access: 'secret', optional: true }),
+      SMTP_PASSWORD: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Nom et adresse affichés comme expéditeur (par défaut : « Carnet Hebdo <SMTP_USER> »).
+      EMAIL_EXPEDITEUR: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
   },
 });
