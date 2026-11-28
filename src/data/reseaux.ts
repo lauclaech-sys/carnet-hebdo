@@ -5,7 +5,7 @@
  */
 export const PAGES_RESEAUX = {
   facebook: 'https://www.facebook.com/carnethebdo',
-  instagram: '', // ex. https://www.instagram.com/carnethebdo
+  instagram: 'https://www.instagram.com/carnethebdo',
   tiktok: '', // ex. https://www.tiktok.com/@carnethebdo
   linkedin: '', // ex. https://www.linkedin.com/company/carnethebdo
 } as const;
