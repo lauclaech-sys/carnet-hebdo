@@ -28,6 +28,7 @@ const etapes = [
 
 <BaseLayout
   titre="Accueil"
+  classeCorps="page-accueil"
   jsonLd={{
     '@context': 'https://schema.org',
     '@type': 'WebSite',
@@ -151,9 +152,8 @@ const etapes = [
 </BaseLayout>
 
 <style>
+  /* Pas de fond : la photo de l'accueil reste visible derrière le haut de page. */
   .accueil-haut {
-    background: var(--color-surface);
-    border-bottom: var(--border);
     padding-block: var(--space-3) var(--space-6);
   }
   /* Mobile : intro, puis recherche, puis carte. Ordinateur : carte à gauche, recherche à droite. */

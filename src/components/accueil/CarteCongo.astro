@@ -98,10 +98,14 @@ const reperes = villes
     stroke-linejoin: round;
   }
   .carte-congo__legende {
-    margin-top: var(--space-2);
+    width: fit-content;
+    margin: var(--space-2) auto 0;
+    padding: 4px var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-voile-clair);
     text-align: center;
     font-size: var(--fs-small);
-    color: var(--color-text-muted);
+    color: var(--color-texte);
   }
 
   /* Repère : le point est centré sur les coordonnées de la ville */

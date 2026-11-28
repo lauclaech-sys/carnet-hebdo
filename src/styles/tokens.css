@@ -30,6 +30,10 @@
   --color-succes-fond: #e8f3ec;
   --color-erreur-fond: #fbeceb;
   --color-voile: rgb(21 21 21 / 0.6);
+  /* Voile blanc posé sur le fond photo de l'accueil, pour garder le texte lisible */
+  --color-voile-clair: rgb(255 255 255 / 0.8);
+  /* Opacité de la photo de fond de l'accueil (0 = invisible, 1 = pleine) */
+  --opacite-fond-accueil: 0.35;
 
   /* Couleurs des services de connexion (chartes de Google, Facebook et TikTok) */
   --color-google: #4285f4;

@@ -24,6 +24,8 @@ interface Props {
   type?: 'website' | 'article';
   /** Données structurées JSON-LD. */
   jsonLd?: Record<string, unknown>;
+  /** Classe ajoutée à <body> (ex. « page-accueil » pour le fond photo de l'accueil). */
+  classeCorps?: string;
 }
 
 const SLOGAN = 'Le journal d’annonces et de bons plans au Congo-Brazzaville';
@@ -34,6 +36,7 @@ const {
   noindex = false,
   type = 'website',
   jsonLd,
+  classeCorps,
 } = Astro.props;
 
 // Message de confirmation non affiché par la page elle-même (ex. après connexion).
@@ -73,7 +76,7 @@ const imageAbsolue = new URL(image, Astro.site ?? Astro.url).href;
 
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
   </head>
-  <body>
+  <body class={classeCorps}>
     <a class="lien-evitement" href="#contenu">Aller au contenu</a>
     <Header />
     <main id="contenu" tabindex="-1">

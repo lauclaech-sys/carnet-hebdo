@@ -71,6 +71,28 @@ svg {
   }
 }
 
+/* ---------- Fond photo de l'accueil ----------
+   Photo fixe pendant le défilement, en transparence sur toute la page.
+   Un pseudo-élément fixe est utilisé plutôt que « background-attachment: fixed »,
+   qui ne fonctionne pas sur iPhone. */
+.page-accueil::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url('/images/accueil/fond-pont-900.webp') center / cover no-repeat;
+  opacity: var(--opacite-fond-accueil);
+  pointer-events: none;
+}
+@media (min-width: 48em) {
+  .page-accueil::before {
+    background-image: url('/images/accueil/fond-pont-1600.webp');
+  }
+}
+.page-accueil .section--blanche {
+  background: var(--color-voile-clair);
+}
+
 /* ---------- Utilitaires ---------- */
 .conteneur {
   width: 100%;
