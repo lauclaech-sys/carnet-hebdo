@@ -7,7 +7,7 @@
  * migration déjà déployée). Une migration est soit du SQL, soit une fonction.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { appliquerArborescence } from './arborescence';
+import { ajouterRubrique, appliquerArborescence, RUBRIQUE_BEBE } from './arborescence';
 
 export type Migration = string | ((base: DatabaseSync) => void);
 
@@ -271,4 +271,9 @@ export const MIGRATIONS: Migration[] = [
   );
   CREATE INDEX idx_reinitialisations_utilisateur ON reinitialisations_mdp(utilisateur_id, cree_le);
   `,
+
+  /* ------------------------------------------------------------------ */
+  /* 7 — Rubrique « Bébé et puériculture » (après « Mode », ordre 400)    */
+  /* ------------------------------------------------------------------ */
+  (base) => ajouterRubrique(base, RUBRIQUE_BEBE, 450),
 ];

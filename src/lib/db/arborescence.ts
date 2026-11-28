@@ -274,3 +274,46 @@ export function appliquerArborescence(base: DatabaseSync): void {
     if ((compter.get(c.id) as { n: number }).n === 0) supprimer.run(c.id);
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Rubriques ajoutées après la mise en ligne (une migration par ajout)         */
+/* -------------------------------------------------------------------------- */
+
+/** Migration 7 : rubrique « Bébé et puériculture », placée juste après « Mode ». */
+export const RUBRIQUE_BEBE: Rubrique = {
+  nom: 'Bébé et puériculture',
+  usage: 'tous',
+  description: 'Vêtements, chaussures, poussettes, sacs et accessoires pour bébé',
+  enfants: [
+    { nom: 'Vêtements bébé', description: 'Bodies, pyjamas, ensembles, de la naissance à 3 ans' },
+    { nom: 'Chaussures bébé', description: 'Chaussons, premiers pas, sandales' },
+    { nom: 'Sacs à langer et sacs bébé', description: 'Sacs à langer, sacs à dos, trousses de toilette' },
+    { nom: 'Poussettes et landaus', description: 'Poussettes, landaus, trolleys, porte-bébés' },
+    { nom: 'Sièges auto et transport', description: 'Sièges auto, rehausseurs, porte-bébés' },
+    { nom: 'Lits, berceaux et chambre bébé', description: 'Lits, berceaux, parcs, matelas, mobilier' },
+    { nom: 'Repas et biberons', description: 'Biberons, chaises hautes, vaisselle, stérilisateurs' },
+    { nom: 'Bain, soins et hygiène', description: 'Baignoires, couches, matelas à langer, soins' },
+    { nom: 'Jouets et éveil bébé', description: 'Hochets, tapis d’éveil, peluches, jouets premier âge' },
+    { nom: 'Accessoires bébé', description: 'Tétines, bavoirs, babyphones, barrières de sécurité…' },
+  ],
+};
+
+/**
+ * Ajoute une rubrique et ses sous-catégories si elles n'existent pas encore (par slug),
+ * sans modifier ce que l'administrateur a pu changer depuis.
+ */
+export function ajouterRubrique(base: DatabaseSync, rubrique: Rubrique, ordre: number): void {
+  const trouver = base.prepare('SELECT id FROM categories WHERE slug = ?');
+  const inserer = base.prepare(
+    'INSERT INTO categories (slug, nom, description, usage, ordre, parent_id, active) VALUES (?, ?, ?, ?, ?, ?, 1)',
+  );
+  const slugRubrique = rubrique.slug ?? slugifier(rubrique.nom);
+  const existante = trouver.get(slugRubrique) as { id: number } | undefined;
+  const parentId = existante
+    ? existante.id
+    : Number(inserer.run(slugRubrique, rubrique.nom, rubrique.description ?? null, rubrique.usage, ordre, null).lastInsertRowid);
+  rubrique.enfants.forEach((e, i) => {
+    const slug = e.slug ?? slugifier(e.nom);
+    if (!trouver.get(slug)) inserer.run(slug, e.nom, e.description ?? null, e.usage ?? rubrique.usage, ordre + i + 1, parentId);
+  });
+}

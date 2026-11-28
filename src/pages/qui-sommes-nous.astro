@@ -1,11 +1,23 @@
 ---
 import PageTexte from '../layouts/PageTexte.astro';
+
+/** Informations légales issues de l'avis de constitution publié en 2018. */
+const SOCIETE = [
+  ['Dénomination', 'CARNET HEBDO'],
+  ['Forme', 'Société à responsabilité limitée (SARL)'],
+  ['Capital social', '1 000 000 FCFA, divisé en 100 parts sociales de 10 000 FCFA'],
+  ['Siège social', 'Case 74 A 24, rue de la Musique Tambourinée, quartier Centre-ville (derrière la Poste centrale), Brazzaville, République du Congo'],
+  ['RCCM', 'CG-BZV-01-2018-B12-00029 (Registre du commerce et du crédit mobilier de Brazzaville)'],
+  ['Gérant', 'M. Bienvenu BOUTSINDI MALELA-SOBA'],
+  ['Durée', '99 ans à compter de l’immatriculation'],
+  ['Constitution', 'Acte authentique du 4 juin 2018 ; dépôt légal au greffe du Tribunal de commerce de Brazzaville le 26 juin 2018'],
+] as const;
 ---
 
 <PageTexte
   titre="Qui sommes-nous ?"
-  description="Carnet Hebdo, le journal d’annonces et de bons plans au Congo-Brazzaville : notre mission et nos valeurs."
-  chapo="Carnet Hebdo est le journal d’annonces et de bons plans au Congo-Brazzaville."
+  description="Carnet Hebdo, société créée à Brazzaville en 2018, publie le journal d’annonces et de bons plans au Congo-Brazzaville : mission, activités et informations légales."
+  chapo="Carnet Hebdo est le journal d’annonces et de bons plans au Congo-Brazzaville, édité depuis 2018 par la société CARNET HEBDO, à Brazzaville."
 >
   <h2>Notre mission</h2>
   <p>
@@ -13,9 +25,19 @@ import PageTexte from '../layouts/PageTexte.astro';
     Brazzaville, Pointe-Noire et dans toutes les villes du Congo.
   </p>
 
+  <h2>Notre histoire</h2>
+  <p>
+    La société CARNET HEBDO a été créée à Brazzaville en juin 2018 pour publier des magazines hebdomadaires et
+    d’autres périodiques, sur papier, sur internet et sur application mobile. Son cœur de métier : la publication
+    d’annonces de toutes sortes — publicités, avis, offres et demandes d’emploi, achat, vente et location de biens
+    immobiliers et mobiliers, événements, nécrologies, appels d’offres, soldes et promotions — et, plus
+    généralement, les petites annonces et les bons plans en République du Congo.
+  </p>
+  <p>Le site carnethebdo.com prolonge cette mission en ligne, ouvert à tous les internautes.</p>
+
   <h2>Ce que vous trouvez sur Carnet Hebdo</h2>
   <ul>
-    <li><strong>Des annonces</strong> : immobilier, emploi, véhicules, mode, maison, électronique, loisirs, animaux, services…</li>
+    <li><strong>Des annonces</strong> : immobilier, emploi, véhicules, mode, bébé, maison, électronique, loisirs, animaux, services…</li>
     <li><strong>Des bons plans</strong> : promotions, réductions et offres du moment proposées par les commerçants et les internautes.</li>
     <li><strong>Les nouveautés de la semaine</strong>, pour ne rien manquer de ce qui vient d’être publié.</li>
   </ul>
@@ -23,12 +45,52 @@ import PageTexte from '../layouts/PageTexte.astro';
   <h2>Nos valeurs</h2>
   <p>Proximité, simplicité, confiance, visibilité et entraide.</p>
 
-  <p class="a-completer">
-    <strong>À compléter par le propriétaire :</strong> histoire du projet, équipe, ville du siège et coordonnées de
-    l’éditeur du site.
-  </p>
+  <h2 id="informations-legales">Informations légales</h2>
+  <dl class="societe">
+    {
+      SOCIETE.map(([terme, valeur]) => (
+        <div>
+          <dt>{terme}</dt>
+          <dd>{valeur}</dd>
+        </div>
+      ))
+    }
+  </dl>
 
   <p>
     <a href="/nos-engagements">Découvrir nos engagements</a> · <a href="/nous-joindre">Nous joindre</a>
   </p>
 </PageTexte>
+
+<style>
+  .societe {
+    margin: 0 0 var(--space-3);
+    border: var(--border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  .societe div {
+    display: grid;
+    gap: 4px var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-bottom: var(--border);
+  }
+  .societe div:last-child {
+    border-bottom: 0;
+  }
+  .societe div:nth-child(odd) {
+    background: var(--color-fond);
+  }
+  @media (min-width: 36em) {
+    .societe div {
+      grid-template-columns: 11rem 1fr;
+    }
+  }
+  .societe dt {
+    font-weight: 700;
+    color: var(--color-heading);
+  }
+  .societe dd {
+    margin: 0;
+  }
+</style>
