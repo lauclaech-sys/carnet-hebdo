@@ -13,6 +13,7 @@ import CartePublication from '../cards/CartePublication.astro';
 import Message from '../ui/Message.astro';
 import Icone from '../ui/Icone.astro';
 import PartageAnnonce from './PartageAnnonce.astro';
+import IconeReseau from '../ui/IconeReseau.astro';
 import { urlVideo, type Video } from '../../lib/videos';
 import { urlPhoto } from '../../lib/photos';
 
@@ -178,33 +179,56 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
         {
           p.statut === 'publiee' && !expiree ? (
             <div class="contacts">
-              {p.contact_telephone && (
-                <details class="contacts__telephone">
-                  <summary class="bouton bouton--principal bouton--bloc">
-                    <Icone nom="telephone" />
-                    Afficher le numéro
-                  </summary>
-                  <a href={lienTelephone(p.contact_telephone)} class="bouton bouton--secondaire bouton--bloc">
-                    Appeler le {p.contact_telephone.replace(/(\d{2})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4')}
+              {/* Le numéro n'est jamais affiché en clair : boutons icônes uniquement. */}
+              <ul class="contacts__icones">
+                {p.contact_telephone && (
+                  <li>
+                    <a href={lienTelephone(p.contact_telephone)} class="contact-icone contact-icone--appel">
+                      <span class="contact-icone__rond" aria-hidden="true">
+                        <Icone nom="telephone" taille={24} />
+                      </span>
+                      <span>Appeler</span>
+                    </a>
+                  </li>
+                )}
+                {p.contact_whatsapp && (
+                  <li>
+                    <a href={lienWhatsapp(p.contact_whatsapp, messageContact)} class="contact-icone contact-icone--whatsapp" rel="noopener" target="_blank">
+                      <span class="contact-icone__rond" aria-hidden="true">
+                        <IconeReseau nom="whatsapp" taille={24} />
+                      </span>
+                      <span>WhatsApp<span class="visuellement-cache"> (nouvel onglet)</span></span>
+                    </a>
+                  </li>
+                )}
+                {p.contact_email && (
+                  <li>
+                    <a
+                      href={`mailto:${p.contact_email}?subject=${encodeURIComponent(p.titre)}&body=${encodeURIComponent(messageContact)}`}
+                      class="contact-icone contact-icone--email"
+                    >
+                      <span class="contact-icone__rond" aria-hidden="true">
+                        <Icone nom="email" taille={24} />
+                      </span>
+                      <span>E-mail</span>
+                    </a>
+                  </li>
+                )}
+                <li>
+                  <a
+                    href="#titre-partage"
+                    class="contact-icone contact-icone--partage"
+                    data-partage-rapide
+                    data-url={new URL(urlPublication(p), Astro.site ?? Astro.url).href}
+                    data-titre={p.titre}
+                  >
+                    <span class="contact-icone__rond" aria-hidden="true">
+                      <Icone nom="partager" taille={24} />
+                    </span>
+                    <span>Partager</span>
                   </a>
-                </details>
-              )}
-              {p.contact_whatsapp && (
-                <a href={lienWhatsapp(p.contact_whatsapp, messageContact)} class="bouton bouton--secondaire bouton--bloc" rel="noopener" target="_blank">
-                  <Icone nom="message" />
-                  Contacter sur WhatsApp
-                  <span class="visuellement-cache">(nouvel onglet)</span>
-                </a>
-              )}
-              {p.contact_email && (
-                <a
-                  href={`mailto:${p.contact_email}?subject=${encodeURIComponent(p.titre)}&body=${encodeURIComponent(messageContact)}`}
-                  class="bouton bouton--secondaire bouton--bloc"
-                >
-                  <Icone nom="email" />
-                  Envoyer un e-mail
-                </a>
-              )}
+                </li>
+              </ul>
               {bonPlan && p.lien && (
                 <a href={p.lien} class="bouton bouton--discret bouton--bloc" rel="noopener nofollow ugc" target="_blank">
                   Voir l’offre sur le site
@@ -295,6 +319,22 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
     )
   }
 </div>
+
+<script>
+  // Bouton « Partager » des contacts : menu de partage du téléphone s'il existe,
+  // sinon défilement vers l'encadré « Partager » (WhatsApp, Facebook, LinkedIn…).
+  document.querySelectorAll<HTMLAnchorElement>('[data-partage-rapide]').forEach((lien) => {
+    if (typeof navigator.share !== 'function') return;
+    lien.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        await navigator.share({ title: lien.dataset.titre, url: lien.dataset.url });
+      } catch {
+        /* partage annulé */
+      }
+    });
+  });
+</script>
 
 <style>
   .fiche {
@@ -457,6 +497,47 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
   }
   .annonceur__detail {
     display: block;
+  }
+  .contacts__icones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    gap: var(--space-1);
+    list-style: none;
+    margin: 0 0 var(--space-1);
+    padding: 0;
+  }
+  .contact-icone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: var(--space-1) 4px;
+    border-radius: var(--radius-button);
+    text-decoration: none;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    color: var(--color-texte);
+  }
+  .contact-icone:hover {
+    background: var(--color-fond);
+  }
+  .contact-icone__rond {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid var(--color-noir);
+    background: var(--color-surface);
+    color: var(--color-noir);
+  }
+  .contact-icone--appel .contact-icone__rond {
+    background: var(--color-jaune);
+    border-color: var(--color-jaune);
+  }
+  .contact-icone--whatsapp .contact-icone__rond {
+    color: var(--color-whatsapp);
+    border-color: var(--color-whatsapp);
   }
   .contacts {
     display: flex;
