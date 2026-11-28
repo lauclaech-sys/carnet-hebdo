@@ -5,6 +5,7 @@ import BadgeStatut from '../../../components/ui/BadgeStatut.astro';
 import { arbreCategories, categoriesClassables, listerVilles } from '../../../lib/referentiel';
 import { modifierPublication, parId, photosDe } from '../../../lib/publications';
 import { ajouterPhotos, MAX_PHOTOS, supprimerPhoto, verifierFichier } from '../../../lib/photos';
+import { enregistrerVideo, supprimerVideo, verifierVideo, videoDe } from '../../../lib/videos';
 import { lireFormulairePublication } from '../../../lib/validation';
 import { fichiersEnvoyes, redirigerApresEnvoi } from '../../../lib/reponses';
 import { moderationAPriori, statutApresSoumission } from '../../../lib/moderation';
@@ -22,6 +23,7 @@ const rubriques = arbreCategories(undefined, true)
 const categories = categoriesClassables(undefined, true).filter(garder);
 const villes = listerVilles(true).filter((v) => v.active || v.id === p.ville_id);
 let photos = photosDe(p.id);
+let video = videoDe(p.id);
 let erreurs: Record<string, string> = {};
 let valeurs: Record<string, string> = {
   type: p.type,
@@ -55,13 +57,23 @@ if (Astro.request.method === 'POST') {
   if (erreurFichier) erreurs.photos = erreurFichier;
   else if (photos.length - aSupprimer.length + fichiers.length > MAX_PHOTOS) erreurs.photos = `${MAX_PHOTOS} photos au maximum au total.`;
 
-  if (resultat.donnees && !erreurs.photos) {
+  // Vidéo : remplacement ou suppression
+  const fichierVideo = fichiersEnvoyes(form, 'video')[0];
+  const nouvelleVideo = fichierVideo ? await verifierVideo(fichierVideo) : null;
+  if (nouvelleVideo && 'erreur' in nouvelleVideo) erreurs.video = nouvelleVideo.erreur;
+
+  if (resultat.donnees && !erreurs.photos && !erreurs.video) {
     // Une publication déjà en ligne repasse en validation si la modération a priori est active.
     const statutApres =
       p.statut === 'publiee' || p.statut === 'refusee' ? statutApresSoumission(u.role === 'admin') : undefined;
     modifierPublication(p.id, resultat.donnees, statutApres);
     for (const id of aSupprimer) await supprimerPhoto(id, p.id);
     await ajouterPhotos(p.id, fichiers);
+    if (fichierVideo && nouvelleVideo && !('erreur' in nouvelleVideo)) {
+      await enregistrerVideo(p.id, fichierVideo, nouvelleVideo.duree, nouvelleVideo.contenu);
+    } else if (form.get('supprimer_video') === '1') {
+      await supprimerVideo(p.id);
+    }
 
     if (p.statut === 'brouillon') return redirigerApresEnvoi(Astro, `/publier/apercu/${p.id}`);
     definirFlash(Astro.cookies, {
@@ -95,6 +107,7 @@ if (Astro.request.method === 'POST') {
       valeurs={valeurs}
       erreurs={erreurs}
       photos={photos}
+      video={video}
       libelleBouton={p.statut === 'brouillon' ? 'Voir l’aperçu' : 'Enregistrer les modifications'}
     />
   </div>

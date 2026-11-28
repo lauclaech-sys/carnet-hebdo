@@ -4,6 +4,7 @@ import FormulairePublication from '../../components/publication/FormulairePublic
 import { arbreCategories, categoriesClassables, listerVilles } from '../../lib/referentiel';
 import { creerPublication } from '../../lib/publications';
 import { ajouterPhotos, MAX_PHOTOS, verifierFichier } from '../../lib/photos';
+import { enregistrerVideo, verifierVideo } from '../../lib/videos';
 import { lireFormulairePublication, valeursParDefaut } from '../../lib/validation';
 import { fichiersEnvoyes, redirigerApresEnvoi } from '../../lib/reponses';
 
@@ -29,13 +30,19 @@ if (Astro.request.method === 'POST') {
   if (erreurFichier) erreurs.photos = erreurFichier;
   else if (fichiers.length > MAX_PHOTOS) erreurs.photos = `${MAX_PHOTOS} photos au maximum.`;
 
-  if (resultat.donnees && !erreurs.photos) {
+  // Vidéo facultative (15 à 30 s)
+  const fichierVideo = fichiersEnvoyes(form, 'video')[0];
+  const video = fichierVideo ? await verifierVideo(fichierVideo) : null;
+  if (video && 'erreur' in video) erreurs.video = video.erreur;
+
+  if (resultat.donnees && !erreurs.photos && !erreurs.video) {
     const publication = creerPublication(resultat.donnees, utilisateur.id);
     try {
       await ajouterPhotos(publication.id, fichiers);
     } catch {
       erreurs.photos = 'Une photo n’a pas pu être lue. Vous pourrez l’ajouter de nouveau en modifiant votre publication.';
     }
+    if (fichierVideo && video && !('erreur' in video)) await enregistrerVideo(publication.id, fichierVideo, video.duree, video.contenu);
     return redirigerApresEnvoi(Astro, `/publier/apercu/${publication.id}`);
   }
 }

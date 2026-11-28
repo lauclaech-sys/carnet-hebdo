@@ -4,6 +4,7 @@ import CartePublication from '../../../components/cards/CartePublication.astro';
 import Galerie from '../../../components/fiche/Galerie.astro';
 import Icone from '../../../components/ui/Icone.astro';
 import { changerStatut, parId, photosDe } from '../../../lib/publications';
+import { urlVideo, videoDe } from '../../../lib/videos';
 import { moderationAPriori, statutApresSoumission } from '../../../lib/moderation';
 import { definirFlash } from '../../../lib/flash';
 import { formatDate, formatPrix } from '../../../utils/format';
@@ -27,6 +28,7 @@ if (Astro.request.method === 'POST') {
 }
 
 const photos = photosDe(p.id);
+const video = videoDe(p.id);
 const bonPlan = p.type === 'bon_plan';
 ---
 
@@ -56,6 +58,9 @@ const bonPlan = p.type === 'bon_plan';
       <section aria-labelledby="titre-fiche" class="carte-formulaire">
         <h2 id="titre-fiche" class="apercu__titre">Sur la fiche</h2>
         <Galerie photos={photos} titre={p.titre} bonPlan={bonPlan} />
+        {video && (
+          <video class="apercu__video" src={urlVideo(video.fichier)} controls playsinline preload="metadata"></video>
+        )}
         <h3 class="apercu__nom">{p.titre}</h3>
         {bonPlan && p.enseigne && <p><strong>{p.enseigne}</strong>{p.avantage && ` — ${p.avantage}`}</p>}
         {p.prix !== null && <p class="apercu__prix">{formatPrix(p.prix)}{p.prix_a_debattre ? ' (à débattre)' : ''}</p>}
@@ -106,6 +111,14 @@ const bonPlan = p.type === 'bon_plan';
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--color-text-muted);
+  }
+  .apercu__video {
+    display: block;
+    width: 100%;
+    max-height: 60vh;
+    margin-top: var(--space-2);
+    border-radius: var(--radius-card);
+    background: var(--color-noir);
   }
   .apercu__nom {
     margin-top: var(--space-2);

@@ -5,6 +5,7 @@ import { estPublique, incrementerVues, parSlug, photosDe, similaires } from './p
 import { idsFavoris } from './interactions';
 import { lireFlash } from './flash';
 import { urlPhoto } from './photos';
+import { videoDe } from './videos';
 import { extrait, isoDate } from '../utils/format';
 
 /**
@@ -50,6 +51,7 @@ export function chargerFiche(Astro: AstroGlobal, type: TypePublication) {
   return {
     publication: p,
     photos,
+    video: videoDe(p.id),
     similaires: similaires(p),
     favoris: idsFavoris(u?.id),
     estAuteur,

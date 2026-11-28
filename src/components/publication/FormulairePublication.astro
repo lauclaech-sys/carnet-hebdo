@@ -7,6 +7,7 @@
 import type { Photo, Rubrique, Ville } from '../../lib/types';
 import OptionsCategories from '../ui/OptionsCategories.astro';
 import { MAX_PHOTOS, urlPhoto } from '../../lib/photos';
+import { DUREE_MAX_VIDEO, DUREE_MIN_VIDEO, TAILLE_MAX_VIDEO, urlVideo, type Video } from '../../lib/videos';
 import { aujourdhui } from '../../utils/format';
 import Champ from '../ui/Champ.astro';
 import ResumeErreurs from '../ui/ResumeErreurs.astro';
@@ -18,10 +19,12 @@ interface Props {
   valeurs: Record<string, string>;
   erreurs: Record<string, string>;
   photos?: Photo[];
+  /** Vidéo déjà enregistrée (modification). */
+  video?: Video;
   libelleBouton: string;
 }
 
-const { rubriques, villes, valeurs: v, erreurs, photos = [], libelleBouton } = Astro.props;
+const { rubriques, villes, valeurs: v, erreurs, photos = [], video, libelleBouton } = Astro.props;
 const type = v.type === 'bon_plan' ? 'bon_plan' : 'annonce';
 const placesPhotos = MAX_PHOTOS - photos.length;
 const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `${nom}-erreur` } : {});
@@ -127,7 +130,7 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
 
   <!-- 4. Photos -->
   <section class="carte-formulaire bloc" aria-labelledby="bloc-photos">
-    <h2 id="bloc-photos" class="bloc__titre"><span class="bloc__num" aria-hidden="true">4</span> Photos</h2>
+    <h2 id="bloc-photos" class="bloc__titre"><span class="bloc__num" aria-hidden="true">4</span> Photos et vidéo</h2>
     {
       photos.length > 0 && (
         <fieldset>
@@ -167,6 +170,42 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
       {erreurs.photos && <p class="erreur-champ" id="photos-erreur">{erreurs.photos}</p>}
       <p class="erreur-champ" data-erreur-photos aria-live="polite"></p>
       <ul class="apercu-photos" data-apercu-photos aria-label="Aperçu des photos sélectionnées"></ul>
+    </div>
+
+    <!-- Vidéo courte -->
+    <div class="champ champ--video">
+      {
+        video && (
+          <div class="video-actuelle">
+            <p class="libelle">Vidéo actuelle ({Math.round(video.duree)} s)</p>
+            <video src={urlVideo(video.fichier)} controls playsinline preload="metadata" width="320"></video>
+            <label class="case">
+              <input type="checkbox" name="supprimer_video" value="1" />
+              Supprimer la vidéo
+            </label>
+          </div>
+        )
+      }
+      <label for="video">{video ? 'Remplacer la vidéo' : 'Ajouter une vidéo (facultatif)'}</label>
+      <p class="aide" id="video-aide">
+        Une vidéo de {DUREE_MIN_VIDEO} à {DUREE_MAX_VIDEO} secondes, au format MP4 ou MOV (vidéo de téléphone), 60 Mo
+        maximum. Filmez en HD (720p ou 1080p) plutôt qu’en 4K : la vidéo sera plus rapide à envoyer et à regarder.
+      </p>
+      <input
+        type="file"
+        id="video"
+        name="video"
+        accept="video/mp4,video/quicktime"
+        aria-describedby={erreurs.video ? 'video-aide video-erreur' : 'video-aide'}
+        aria-invalid={erreurs.video ? 'true' : undefined}
+        data-champ-video
+        data-duree-min={DUREE_MIN_VIDEO}
+        data-duree-max={DUREE_MAX_VIDEO}
+        data-taille-max={TAILLE_MAX_VIDEO}
+      />
+      {erreurs.video && <p class="erreur-champ" id="video-erreur">{erreurs.video}</p>}
+      <p class="erreur-champ" data-erreur-video aria-live="polite"></p>
+      <video class="apercu-video" controls playsinline muted hidden data-apercu-video aria-label="Aperçu de la vidéo sélectionnée"></video>
     </div>
   </section>
 
@@ -260,12 +299,56 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
       });
     });
 
+    /* ---------- Vidéo : aperçu et contrôle de la durée avant l'envoi ---------- */
+    const champVideo = form.querySelector<HTMLInputElement>('[data-champ-video]')!;
+    const apercuVideo = form.querySelector<HTMLVideoElement>('[data-apercu-video]')!;
+    const erreurVideo = form.querySelector<HTMLElement>('[data-erreur-video]')!;
+    const dureeMin = Number(champVideo.dataset.dureeMin);
+    const dureeMax = Number(champVideo.dataset.dureeMax);
+    const tailleMax = Number(champVideo.dataset.tailleMax);
+    let urlApercuVideo = '';
+
+    const refuserVideo = (message: string) => {
+      erreurVideo.textContent = message;
+      champVideo.value = '';
+      apercuVideo.hidden = true;
+    };
+    champVideo.addEventListener('change', () => {
+      erreurVideo.textContent = '';
+      if (urlApercuVideo) URL.revokeObjectURL(urlApercuVideo);
+      const f = champVideo.files?.[0];
+      if (!f) {
+        apercuVideo.hidden = true;
+        return;
+      }
+      if (f.size > tailleMax) {
+        refuserVideo(`Cette vidéo pèse ${(f.size / 1024 / 1024).toFixed(0)} Mo : 60 Mo maximum. Filmez en HD plutôt qu’en 4K.`);
+        return;
+      }
+      urlApercuVideo = URL.createObjectURL(f);
+      apercuVideo.src = urlApercuVideo;
+      apercuVideo.onloadedmetadata = () => {
+        const d = apercuVideo.duration;
+        if (Number.isFinite(d) && d > dureeMax + 0.9) {
+          refuserVideo(`Cette vidéo dure ${Math.round(d)} s : ${dureeMax} secondes maximum. Raccourcissez-la sur votre téléphone puis recommencez.`);
+        } else if (Number.isFinite(d) && d < dureeMin - 0.9) {
+          refuserVideo(`Cette vidéo dure ${Math.round(d)} s : elle doit durer au moins ${dureeMin} secondes.`);
+        } else {
+          apercuVideo.hidden = false;
+        }
+      };
+      // Format non lisible par ce navigateur : le serveur vérifiera la durée.
+      apercuVideo.onerror = () => {
+        apercuVideo.hidden = true;
+      };
+    });
+
     /* ---------- Envoi avec indicateur de progression ---------- */
     const progression = form.querySelector<HTMLElement>('[data-progression]')!;
     const barre = progression.querySelector('progress')!;
     const bouton = form.querySelector<HTMLButtonElement>('[data-envoyer]')!;
     form.addEventListener('submit', (e) => {
-      if (!champ.files?.length) return; // sans photo : envoi classique
+      if (!champ.files?.length && !champVideo.files?.length) return; // sans fichier : envoi classique
       e.preventDefault();
       const xhr = new XMLHttpRequest();
       xhr.open('POST', form.action || window.location.href);
@@ -407,6 +490,28 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
     height: 120px;
     object-fit: cover;
     border-radius: var(--radius-button);
+  }
+  .champ--video {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: var(--border);
+  }
+  .video-actuelle {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
+  }
+  .video-actuelle video,
+  .apercu-video {
+    width: 100%;
+    max-width: 320px;
+    max-height: 400px;
+    border-radius: var(--radius-button);
+    background: var(--color-noir);
+  }
+  .apercu-video[hidden] {
+    display: none;
   }
   .apercu-photos :global(li) {
     display: flex;

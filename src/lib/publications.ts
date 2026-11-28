@@ -2,6 +2,7 @@ import { db, transaction } from './db';
 import type { Photo, Publication, StatutPublication, TypePublication } from './types';
 import { aujourdhui, slugifier } from '../utils/format';
 import { supprimerFichiersPhoto } from './photos';
+import { supprimerVideo } from './videos';
 
 /** Requête de base : publication + libellés de catégorie, ville, auteur et photo principale. */
 const SELECT = `
@@ -11,7 +12,8 @@ const SELECT = `
     u.nom_affiche AS auteur_nom, u.type_compte AS auteur_type, u.cree_le AS auteur_depuis,
     (SELECT ph.fichier FROM photos ph WHERE ph.publication_id = p.id ORDER BY ph.ordre, ph.id LIMIT 1) AS photo_fichier,
     EXISTS (SELECT 1 FROM mises_en_avant m WHERE m.publication_id = p.id AND m.statut = 'active'
-            AND m.fin > datetime('now')) AS sponsorise
+            AND m.fin > datetime('now')) AS sponsorise,
+    EXISTS (SELECT 1 FROM videos vd WHERE vd.publication_id = p.id) AS a_video
   FROM publications p
   JOIN categories c ON c.id = p.categorie_id
   LEFT JOIN categories cp ON cp.id = c.parent_id
@@ -270,6 +272,7 @@ export function changerStatut(id: number, statut: StatutPublication, motifRefus?
 
 export async function supprimerPublication(id: number): Promise<void> {
   const photos = photosDe(id);
+  await supprimerVideo(id);
   db().prepare('DELETE FROM publications WHERE id = ?').run(id);
   await Promise.all(photos.map((p) => supprimerFichiersPhoto(p.fichier)));
 }

@@ -53,6 +53,12 @@ const lien = urlPublication(p);
       {expiree && <span class="badge badge--erreur">Offre expirée</span>}
       {p.statut === 'cloturee' && <span class="badge badge--noir">Terminé</span>}
       {nouveau && !expiree && p.statut === 'publiee' && <span class="badge">Nouveau</span>}
+      {!!p.a_video && (
+        <span class="badge badge--noir">
+          <Icone nom="video" taille={14} />
+          Vidéo
+        </span>
+      )}
     </div>
   </div>
 

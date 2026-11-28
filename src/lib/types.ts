@@ -97,6 +97,8 @@ export interface Publication {
   auteur_depuis: string;
   photo_fichier: string | null;
   sponsorise: number;
+  /** La publication a une vidéo (0 ou 1). */
+  a_video: number;
 }
 
 export const LIBELLES_STATUT: Record<StatutPublication, string> = {

@@ -243,4 +243,19 @@ export const MIGRATIONS: Migration[] = [
     expire_le   TEXT NOT NULL
   );
   `,
+
+  /* ------------------------------------------------------------------ */
+  /* 5 — Vidéo courte (15 à 30 s) jointe à une publication               */
+  /* ------------------------------------------------------------------ */
+  `
+  CREATE TABLE videos (
+    id             INTEGER PRIMARY KEY,
+    publication_id INTEGER NOT NULL UNIQUE REFERENCES publications(id) ON DELETE CASCADE,
+    fichier        TEXT NOT NULL,            -- nom du fichier dans DATA_DIR/videos
+    type_mime      TEXT NOT NULL,            -- video/mp4 ou video/quicktime
+    duree          REAL NOT NULL,            -- en secondes
+    taille         INTEGER NOT NULL,         -- en octets
+    cree_le        TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  `,
 ];

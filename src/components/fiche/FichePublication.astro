@@ -13,17 +13,20 @@ import CartePublication from '../cards/CartePublication.astro';
 import Message from '../ui/Message.astro';
 import Icone from '../ui/Icone.astro';
 import PartageAnnonce from './PartageAnnonce.astro';
+import { urlVideo, type Video } from '../../lib/videos';
+import { urlPhoto } from '../../lib/photos';
 
 interface Props {
   publication: Publication;
   photos: Photo[];
+  video?: Video;
   similaires: Publication[];
   favoris: Set<number>;
   estAuteur: boolean;
   flash: Flash | null;
 }
 
-const { publication: p, photos, similaires, favoris, estAuteur, flash } = Astro.props;
+const { publication: p, photos, video, similaires, favoris, estAuteur, flash } = Astro.props;
 const bonPlan = p.type === 'bon_plan';
 const expiree = estExpiree(p.date_fin);
 const rubrique = bonPlan ? { href: '/bons-plans', nom: 'Bons plans' } : { href: '/annonces', nom: 'Annonces' };
@@ -74,6 +77,20 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
   <div class="fiche__grille">
     <div class="fiche__principal">
       <Galerie photos={photos} titre={p.titre} bonPlan={bonPlan} />
+      {video && (
+        <figure class="fiche__video">
+          <video
+            src={urlVideo(video.fichier)}
+            controls
+            playsinline
+            preload="metadata"
+            poster={photos[0] ? urlPhoto(photos[0].fichier, 'l') : undefined}
+          >
+            <a href={urlVideo(video.fichier)}>Télécharger la vidéo</a>
+          </video>
+          <figcaption class="texte-secondaire">Vidéo de l’annonceur ({Math.round(video.duree)} s)</figcaption>
+        </figure>
+      )}
 
       <article class="fiche__contenu" aria-labelledby="fiche-titre">
         <p class="fiche__badges">
@@ -320,6 +337,19 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
       position: sticky;
       top: var(--space-2);
     }
+  }
+  .fiche__video {
+    margin: var(--space-2) 0 0;
+  }
+  .fiche__video video {
+    display: block;
+    width: 100%;
+    max-height: 70vh;
+    border-radius: var(--radius-card);
+    background: var(--color-noir);
+  }
+  .fiche__video figcaption {
+    margin-top: var(--space-1);
   }
   .fiche__contenu {
     margin-top: var(--space-3);

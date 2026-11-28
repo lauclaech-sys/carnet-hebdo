@@ -16,7 +16,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
 
   // Les photos et fichiers statiques n'ont pas besoin de la session.
-  if (ctx.url.pathname.startsWith('/_') || ctx.url.pathname.startsWith('/photos/')) return next();
+  if (ctx.url.pathname.startsWith('/_') || ctx.url.pathname.startsWith('/photos/') || ctx.url.pathname.startsWith('/videos/')) {
+    return next();
+  }
 
   await basePrete();
   ctx.locals.utilisateur = utilisateurDeSession(ctx.cookies.get(COOKIE_SESSION)?.value);

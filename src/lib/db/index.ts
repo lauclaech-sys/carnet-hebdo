@@ -5,9 +5,10 @@ import { DATA_DIR } from 'astro:env/server';
 import { MIGRATIONS } from './schema';
 import { initialiserDonnees } from './seed';
 
-/** Dossier des données (base + photos). */
+/** Dossier des données (base, photos et vidéos). */
 export const dossierDonnees = resolve(DATA_DIR ?? './data');
 export const dossierPhotos = join(dossierDonnees, 'photos');
+export const dossierVideos = join(dossierDonnees, 'videos');
 
 let instance: DatabaseSync | undefined;
 let pret: Promise<void> | undefined;
@@ -19,6 +20,7 @@ let pret: Promise<void> | undefined;
 export function db(): DatabaseSync {
   if (!instance) {
     mkdirSync(dossierPhotos, { recursive: true });
+    mkdirSync(dossierVideos, { recursive: true });
     instance = new DatabaseSync(join(dossierDonnees, 'carnet-hebdo.sqlite'));
     instance.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
     migrer(instance);
