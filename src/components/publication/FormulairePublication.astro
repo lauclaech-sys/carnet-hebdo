@@ -7,7 +7,7 @@
 import type { Photo, Rubrique, Ville } from '../../lib/types';
 import OptionsCategories from '../ui/OptionsCategories.astro';
 import { MAX_PHOTOS, urlPhoto } from '../../lib/photos';
-import { DUREE_MAX_VIDEO, DUREE_MIN_VIDEO, TAILLE_MAX_VIDEO, urlVideo, type Video } from '../../lib/videos';
+import { DUREE_MAX_VIDEO, TAILLE_MAX_VIDEO, urlVideo, type Video } from '../../lib/videos';
 import { aujourdhui } from '../../utils/format';
 import Champ from '../ui/Champ.astro';
 import ResumeErreurs from '../ui/ResumeErreurs.astro';
@@ -188,7 +188,7 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
       }
       <label for="video">{video ? 'Remplacer la vidéo' : 'Ajouter une vidéo (facultatif)'}</label>
       <p class="aide" id="video-aide">
-        Une vidéo de {DUREE_MIN_VIDEO} à {DUREE_MAX_VIDEO} secondes, au format MP4 ou MOV (vidéo de téléphone), 60 Mo
+        Une vidéo de {DUREE_MAX_VIDEO} secondes maximum, au format MP4 ou MOV (vidéo de téléphone), 60 Mo
         maximum. Filmez en HD (720p ou 1080p) plutôt qu’en 4K : la vidéo sera plus rapide à envoyer et à regarder.
       </p>
       <input
@@ -199,7 +199,6 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
         aria-describedby={erreurs.video ? 'video-aide video-erreur' : 'video-aide'}
         aria-invalid={erreurs.video ? 'true' : undefined}
         data-champ-video
-        data-duree-min={DUREE_MIN_VIDEO}
         data-duree-max={DUREE_MAX_VIDEO}
         data-taille-max={TAILLE_MAX_VIDEO}
       />
@@ -303,7 +302,6 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
     const champVideo = form.querySelector<HTMLInputElement>('[data-champ-video]')!;
     const apercuVideo = form.querySelector<HTMLVideoElement>('[data-apercu-video]')!;
     const erreurVideo = form.querySelector<HTMLElement>('[data-erreur-video]')!;
-    const dureeMin = Number(champVideo.dataset.dureeMin);
     const dureeMax = Number(champVideo.dataset.dureeMax);
     const tailleMax = Number(champVideo.dataset.tailleMax);
     let urlApercuVideo = '';
@@ -331,8 +329,6 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
         const d = apercuVideo.duration;
         if (Number.isFinite(d) && d > dureeMax + 0.9) {
           refuserVideo(`Cette vidéo dure ${Math.round(d)} s : ${dureeMax} secondes maximum. Raccourcissez-la sur votre téléphone puis recommencez.`);
-        } else if (Number.isFinite(d) && d < dureeMin - 0.9) {
-          refuserVideo(`Cette vidéo dure ${Math.round(d)} s : elle doit durer au moins ${dureeMin} secondes.`);
         } else {
           apercuVideo.hidden = false;
         }

@@ -1,5 +1,5 @@
 /**
- * Vidéo courte jointe à une publication (une seule par publication).
+ * Vidéo courte (30 secondes maximum) jointe à une publication (une seule par publication).
  *
  * L'hébergement ne dispose pas d'outil de conversion vidéo : le fichier est conservé
  * tel qu'envoyé. On accepte les formats des téléphones (MP4 et MOV d'iPhone), et on
@@ -10,7 +10,6 @@ import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { db, dossierVideos } from './db';
 
-export const DUREE_MIN_VIDEO = 15; // secondes
 export const DUREE_MAX_VIDEO = 30; // secondes
 /** Petite tolérance : un téléphone affiche « 0:30 » pour 30,4 s. */
 const TOLERANCE = 0.9;
@@ -87,9 +86,7 @@ export async function verifierVideo(f: File): Promise<{ duree: number; contenu: 
   const contenu = Buffer.from(await f.arrayBuffer());
   const duree = dureeMp4(contenu);
   if (duree === null) return { erreur: 'Impossible de lire cette vidéo. Essayez avec une vidéo filmée par votre téléphone (MP4 ou MOV).' };
-  if (duree < DUREE_MIN_VIDEO - TOLERANCE) {
-    return { erreur: `La vidéo dure ${Math.round(duree)} s : elle doit durer entre ${DUREE_MIN_VIDEO} et ${DUREE_MAX_VIDEO} secondes.` };
-  }
+  if (duree <= 0) return { erreur: 'Cette vidéo est vide. Essayez avec une autre vidéo.' };
   if (duree > DUREE_MAX_VIDEO + TOLERANCE) {
     return { erreur: `La vidéo dure ${Math.round(duree)} s : elle ne doit pas dépasser ${DUREE_MAX_VIDEO} secondes.` };
   }

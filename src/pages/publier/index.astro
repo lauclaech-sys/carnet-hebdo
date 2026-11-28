@@ -30,7 +30,7 @@ if (Astro.request.method === 'POST') {
   if (erreurFichier) erreurs.photos = erreurFichier;
   else if (fichiers.length > MAX_PHOTOS) erreurs.photos = `${MAX_PHOTOS} photos au maximum.`;
 
-  // Vidéo facultative (15 à 30 s)
+  // Vidéo facultative (30 s maximum)
   const fichierVideo = fichiersEnvoyes(form, 'video')[0];
   const video = fichierVideo ? await verifierVideo(fichierVideo) : null;
   if (video && 'erreur' in video) erreurs.video = video.erreur;
