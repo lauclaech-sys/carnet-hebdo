@@ -38,7 +38,7 @@ const anneeInscription = new Date(p.auteur_depuis.replace(' ', 'T') + 'Z').getFu
 const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || cle !== 'offre_expiree');
 ---
 
-<div class="conteneur fiche">
+<div class="conteneur fiche" data-compter-vue={p.statut === 'publiee' && !estAuteur ? p.id : undefined}>
   <nav aria-label="Fil d’Ariane" class="ariane">
     <ol>
       <li><a href="/">Accueil</a></li>
@@ -148,7 +148,7 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
           )}
           <li>
             <Icone nom="vue" />
-            <span>{p.vues} consultation{p.vues > 1 ? 's' : ''}</span>
+            <span>{p.vues} vue{p.vues > 1 ? 's' : ''}</span>
           </li>
         </ul>
 
@@ -322,6 +322,30 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
 </div>
 
 <script>
+  // Compte une vue quand le visiteur consulte vraiment la fiche : page visible au moins 2 secondes.
+  const ficheACompter = document.querySelector<HTMLElement>('[data-compter-vue]');
+  if (ficheACompter) {
+    const id = Number(ficheACompter.dataset.compterVue);
+    let envoyee = false;
+    let minuterie: number | undefined;
+    const envoyer = () => {
+      if (envoyee) return;
+      envoyee = true;
+      fetch('/api/vues', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+    const programmer = () => {
+      clearTimeout(minuterie);
+      if (document.visibilityState === 'visible') minuterie = window.setTimeout(envoyer, 2000);
+    };
+    document.addEventListener('visibilitychange', programmer);
+    programmer();
+  }
+
   // Bouton « Partager » des contacts : menu de partage du téléphone s'il existe,
   // sinon défilement vers l'encadré « Partager » (WhatsApp, Facebook, LinkedIn…).
   document.querySelectorAll<HTMLAnchorElement>('[data-partage-rapide]').forEach((lien) => {

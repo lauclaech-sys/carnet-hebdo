@@ -1,7 +1,7 @@
 import type { AstroGlobal } from 'astro';
 import type { TypePublication } from './types';
 import { urlPublication } from './types';
-import { estPublique, incrementerVues, parSlug, photosDe, similaires } from './publications';
+import { estPublique, parSlug, photosDe, similaires } from './publications';
 import { idsFavoris } from './interactions';
 import { lireFlash } from './flash';
 import { urlPhoto } from './photos';
@@ -23,10 +23,7 @@ export function chargerFiche(Astro: AstroGlobal, type: TypePublication) {
   }
   if (p.type !== type) return { reponse: Astro.redirect(urlPublication(p), 301) } as const;
 
-  if (p.statut === 'publiee' && !estAuteur) {
-    incrementerVues(p.id);
-    p.vues += 1;
-  }
+  // Les vues sont comptées par le navigateur du visiteur (voir src/pages/api/vues.ts).
 
   const photos = photosDe(p.id);
   const image = photos[0] ? urlPhoto(photos[0].fichier, 'l') : undefined;

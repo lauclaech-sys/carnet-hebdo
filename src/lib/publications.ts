@@ -176,10 +176,6 @@ export function compterParStatut(): Record<StatutPublication, number> {
   return res;
 }
 
-export function incrementerVues(id: number): void {
-  db().prepare('UPDATE publications SET vues = vues + 1 WHERE id = ?').run(id);
-}
-
 /* ------------------------------ Écriture ------------------------------- */
 
 export interface DonneesPublication {

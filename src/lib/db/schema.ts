@@ -281,4 +281,16 @@ export const MIGRATIONS: Migration[] = [
   /* 8 — Prix avant réduction (affiché barré à côté du prix actuel)     */
   /* ------------------------------------------------------------------ */
   `ALTER TABLE publications ADD COLUMN prix_avant INTEGER;`,
+
+  /* ------------------------------------------------------------------ */
+  /* 9 — Vues uniques : un visiteur compte une fois par jour et par annonce */
+  /* ------------------------------------------------------------------ */
+  `
+  CREATE TABLE vues (
+    publication_id INTEGER NOT NULL REFERENCES publications(id) ON DELETE CASCADE,
+    empreinte      TEXT NOT NULL,   -- empreinte anonyme du visiteur, différente chaque jour
+    jour           TEXT NOT NULL,   -- AAAA-MM-JJ
+    PRIMARY KEY (publication_id, empreinte, jour)
+  ) WITHOUT ROWID;
+  `,
 ];
