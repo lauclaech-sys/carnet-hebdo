@@ -1,6 +1,7 @@
 /**
  * Pages officielles de Carnet Hebdo sur les réseaux sociaux (« Suivez-nous »).
- * Renseigner l'adresse complète de chaque page ; une page laissée vide n'est pas affichée.
+ * Renseigner l'adresse complète de chaque page. Une page laissée vide garde son
+ * icône dans le pied de page, mais sans lien (« bientôt disponible »).
  */
 export const PAGES_RESEAUX = {
   facebook: '', // ex. https://www.facebook.com/carnethebdo
@@ -19,9 +20,10 @@ export const NOMS_RESEAUX = {
 
 export type ReseauSuivi = keyof typeof PAGES_RESEAUX;
 
-/** Pages renseignées, dans l'ordre d'affichage. */
+/** Tous les réseaux dans l'ordre d'affichage ; `url` est vide si la page n'est pas encore renseignée. */
 export function pagesReseaux(): Array<{ reseau: ReseauSuivi; url: string }> {
-  return (Object.entries(PAGES_RESEAUX) as Array<[ReseauSuivi, string]>)
-    .filter(([, url]) => url.trim() !== '')
-    .map(([reseau, url]) => ({ reseau, url }));
+  return (Object.entries(PAGES_RESEAUX) as Array<[ReseauSuivi, string]>).map(([reseau, url]) => ({
+    reseau,
+    url: url.trim(),
+  }));
 }

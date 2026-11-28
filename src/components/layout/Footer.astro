@@ -11,25 +11,28 @@ const reseaux = pagesReseaux();
     <div>
       <p class="pied__nom">Carnet Hebdo</p>
       <p class="pied__slogan">Le journal d’annonces et de bons plans au Congo-Brazzaville.</p>
-      {
-        reseaux.length > 0 && (
-          <div class="pied__reseaux">
-            <h2 class="pied__titre">Suivez-nous</h2>
-            <ul>
-              {reseaux.map(({ reseau, url }) => (
-                <li>
+      <div class="pied__reseaux">
+        <h2 class="pied__titre">Suivez-nous</h2>
+        <ul>
+          {
+            reseaux.map(({ reseau, url }) => (
+              <li>
+                {url ? (
                   <a href={url} class={`pied__reseau pied__reseau--${reseau}`} target="_blank" rel="noopener me">
                     <IconeReseau nom={reseau} taille={22} />
-                    <span class="visuellement-cache">
-                      Carnet Hebdo sur {NOMS_RESEAUX[reseau]} (nouvel onglet)
-                    </span>
+                    <span class="visuellement-cache">Carnet Hebdo sur {NOMS_RESEAUX[reseau]} (nouvel onglet)</span>
                   </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )
-      }
+                ) : (
+                  <span class="pied__reseau pied__reseau--bientot" title={`Page ${NOMS_RESEAUX[reseau]} bientôt disponible`}>
+                    <IconeReseau nom={reseau} taille={22} />
+                    <span class="visuellement-cache">Page {NOMS_RESEAUX[reseau]} bientôt disponible</span>
+                  </span>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
     </div>
     <nav aria-label="Rubriques">
       <h2 class="pied__titre">Rubriques</h2>
@@ -112,9 +115,13 @@ const reseaux = pagesReseaux();
     background: var(--color-blanc);
     color: var(--color-noir);
   }
-  .pied .pied__reseau:hover {
+  .pied a.pied__reseau:hover {
     color: var(--color-noir);
     background: var(--color-jaune);
+  }
+  /* Page pas encore créée : icône visible mais non cliquable. */
+  .pied .pied__reseau--bientot {
+    cursor: default;
   }
   .pied__slogan {
     margin: 0;
