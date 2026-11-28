@@ -1,0 +1,110 @@
+---
+/**
+ * Bandeau d'information et de consentement sur les cookies.
+ *
+ * Aujourd'hui, le site n'utilise qu'un cookie technique (session de connexion),
+ * qui ne nécessite pas de consentement. Le choix du visiteur est tout de même
+ * enregistré (localStorage « carnet-cookies » : « acceptes » ou « refuses ») pour
+ * conditionner d'éventuels outils de mesure d'audience ajoutés plus tard :
+ *   if (localStorage.getItem('carnet-cookies') === 'acceptes') { … }
+ * Le lien « Gérer les cookies » du pied de page rouvre ce bandeau.
+ */
+import Icone from '../ui/Icone.astro';
+---
+
+<section class="cookies" aria-labelledby="cookies-titre" hidden data-bandeau-cookies>
+  <div class="conteneur cookies__contenu">
+    <Icone nom="cookie" taille={28} class="cookies__icone" />
+    <div class="cookies__texte">
+      <h2 id="cookies-titre" class="cookies__titre">Cookies</h2>
+      <p>
+        Carnet Hebdo utilise un cookie indispensable pour vous garder connecté. Avec votre accord, nous pourrons aussi
+        mesurer l’audience du site pour l’améliorer. <a href="/confidentialite#cookies">En savoir plus</a>
+      </p>
+    </div>
+    <div class="cookies__actions">
+      <button type="button" class="bouton bouton--secondaire" data-choix="refuses">Refuser</button>
+      <button type="button" class="bouton bouton--principal" data-choix="acceptes">Accepter</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const CLE = 'carnet-cookies';
+  const bandeau = document.querySelector<HTMLElement>('[data-bandeau-cookies]');
+  if (bandeau) {
+    let choix: string | null = null;
+    try {
+      choix = localStorage.getItem(CLE);
+    } catch {
+      /* stockage indisponible : on affiche le bandeau à chaque visite */
+    }
+    if (!choix) bandeau.hidden = false;
+
+    bandeau.querySelectorAll<HTMLButtonElement>('[data-choix]').forEach((b) =>
+      b.addEventListener('click', () => {
+        try {
+          localStorage.setItem(CLE, b.dataset.choix ?? 'refuses');
+        } catch {
+          /* rien */
+        }
+        bandeau.hidden = true;
+      }),
+    );
+
+    // Lien « Gérer les cookies » (pied de page, page Confidentialité)
+    document.querySelectorAll<HTMLElement>('[data-gerer-cookies]').forEach((lien) =>
+      lien.addEventListener('click', (e) => {
+        e.preventDefault();
+        bandeau.hidden = false;
+        bandeau.querySelector<HTMLButtonElement>('[data-choix="acceptes"]')?.focus();
+      }),
+    );
+  }
+</script>
+
+<style>
+  .cookies {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    background: var(--color-surface);
+    border-top: 4px solid var(--color-jaune);
+    box-shadow: var(--shadow-card-hover);
+    padding-block: var(--space-2);
+  }
+  .cookies[hidden] {
+    display: none;
+  }
+  .cookies__contenu {
+    display: grid;
+    gap: var(--space-2);
+    align-items: center;
+  }
+  @media (min-width: 48em) {
+    .cookies__contenu {
+      grid-template-columns: auto 1fr auto;
+    }
+  }
+  .cookies__icone {
+    color: var(--color-jaune-soutenu);
+  }
+  .cookies__titre {
+    font-size: var(--fs-body);
+    margin-bottom: 4px;
+  }
+  .cookies__texte p {
+    margin: 0;
+    font-size: var(--fs-small);
+  }
+  .cookies__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .cookies__actions .bouton {
+    flex: 1;
+  }
+</style>

@@ -5,6 +5,7 @@
  * Le contrôle lui-même est passé en slot, ou généré pour les cas simples.
  */
 import type { HTMLAttributes } from 'astro/types';
+import Icone from './Icone.astro';
 
 interface Props {
   id: string;
@@ -67,6 +68,35 @@ const aSlot = Astro.slots.has('default');
         minlength={minlength}
         placeholder={placeholder}
       >{valeur}</textarea>
+    ) : type === 'password' ? (
+      <div class="mot-de-passe" data-mot-de-passe>
+        <input
+          id={id}
+          name={nom}
+          type="password"
+          value={valeur}
+          required={obligatoire}
+          aria-invalid={erreur ? 'true' : undefined}
+          aria-describedby={decrit}
+          autocomplete={autocomplete}
+          maxlength={maxlength}
+          minlength={minlength}
+          spellcheck="false"
+          autocapitalize="off"
+        />
+        <button
+          type="button"
+          class="mot-de-passe__oeil"
+          aria-controls={id}
+          aria-pressed="false"
+          aria-label="Afficher le mot de passe"
+          hidden
+          data-oeil
+        >
+          <span data-icone-afficher><Icone nom="vue" /></span>
+          <span data-icone-masquer hidden><Icone nom="vueMasquee" /></span>
+        </button>
+      </div>
     ) : (
       <input
         id={id}
@@ -87,3 +117,57 @@ const aSlot = Astro.slots.has('default');
   }
   {erreur && <p class="erreur-champ" id={`${id}-erreur`}>{erreur}</p>}
 </div>
+
+<script>
+  // Bouton « œil » : affiche ou masque le mot de passe saisi (amélioration progressive).
+  document.querySelectorAll<HTMLElement>('[data-mot-de-passe]').forEach((zone) => {
+    const champ = zone.querySelector('input');
+    const bouton = zone.querySelector<HTMLButtonElement>('[data-oeil]');
+    if (!champ || !bouton) return;
+    bouton.hidden = false;
+    bouton.addEventListener('click', () => {
+      const visible = champ.type === 'password';
+      champ.type = visible ? 'text' : 'password';
+      bouton.setAttribute('aria-pressed', String(visible));
+      bouton.setAttribute('aria-label', visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+      bouton.querySelector<HTMLElement>('[data-icone-afficher]')!.hidden = visible;
+      bouton.querySelector<HTMLElement>('[data-icone-masquer]')!.hidden = !visible;
+      champ.focus();
+    });
+    // Par sécurité, le mot de passe est toujours remasqué à l'envoi du formulaire.
+    champ.form?.addEventListener('submit', () => {
+      champ.type = 'password';
+    });
+  });
+</script>
+
+<style>
+  .mot-de-passe {
+    position: relative;
+  }
+  .mot-de-passe input {
+    padding-right: calc(var(--hauteur-controle) + var(--space-1));
+  }
+  .mot-de-passe__oeil {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--hauteur-controle);
+    height: var(--hauteur-controle);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: var(--color-texte-secondaire);
+    cursor: pointer;
+  }
+  .mot-de-passe__oeil:hover,
+  .mot-de-passe__oeil[aria-pressed='true'] {
+    color: var(--color-noir);
+  }
+  .mot-de-passe__oeil[hidden] {
+    display: none;
+  }
+</style>

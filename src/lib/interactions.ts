@@ -20,13 +20,14 @@ export function basculerFavori(utilisateurId: number, publicationId: number): bo
 export function favorisDe(utilisateurId: number): Publication[] {
   return db()
     .prepare(
-      `SELECT p.*, c.nom AS categorie_nom, c.slug AS categorie_slug, v.nom AS ville_nom, v.slug AS ville_slug,
+      `SELECT p.*, c.nom AS categorie_nom, c.slug AS categorie_slug, cp.nom AS rubrique_nom, cp.slug AS rubrique_slug, v.nom AS ville_nom, v.slug AS ville_slug,
          u.nom_affiche AS auteur_nom, u.type_compte AS auteur_type, u.cree_le AS auteur_depuis,
          (SELECT ph.fichier FROM photos ph WHERE ph.publication_id = p.id ORDER BY ph.ordre, ph.id LIMIT 1) AS photo_fichier,
          0 AS sponsorise
        FROM favoris f
        JOIN publications p ON p.id = f.publication_id
        JOIN categories c ON c.id = p.categorie_id
+       LEFT JOIN categories cp ON cp.id = c.parent_id
        JOIN villes v ON v.id = p.ville_id
        JOIN utilisateurs u ON u.id = p.utilisateur_id
        WHERE f.utilisateur_id = ? AND p.statut IN ('publiee', 'cloturee')

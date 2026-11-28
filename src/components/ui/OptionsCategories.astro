@@ -1,0 +1,42 @@
+---
+/**
+ * Options d'un <select> de catégories, regroupées par rubrique (<optgroup>).
+ * - mode « filtre » : valeurs = slugs ; on peut choisir toute une rubrique.
+ * - mode « publication » : valeurs = identifiants ; seules les sous-catégories
+ *   (ou les rubriques sans sous-catégorie) sont proposées.
+ */
+import type { Rubrique } from '../../lib/types';
+
+interface Props {
+  rubriques: Rubrique[];
+  mode: 'filtre' | 'publication';
+  /** Valeur sélectionnée (slug en mode filtre, identifiant en mode publication). */
+  valeur?: string;
+}
+
+const { rubriques, mode, valeur = '' } = Astro.props;
+const val = (c: { slug: string; id: number }) => (mode === 'filtre' ? c.slug : String(c.id));
+---
+
+{
+  rubriques.map((r) =>
+    r.enfants.length === 0 ? (
+      <option value={val(r)} selected={val(r) === valeur} data-usage={r.usage}>
+        {r.nom}
+      </option>
+    ) : (
+      <optgroup label={r.nom} data-rubrique>
+        {mode === 'filtre' && (
+          <option value={r.slug} selected={r.slug === valeur}>
+            Toute la rubrique « {r.nom} »
+          </option>
+        )}
+        {r.enfants.map((c) => (
+          <option value={val(c)} selected={val(c) === valeur} data-usage={c.usage}>
+            {c.nom}
+          </option>
+        ))}
+      </optgroup>
+    ),
+  )
+}

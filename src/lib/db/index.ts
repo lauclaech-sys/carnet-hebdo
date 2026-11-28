@@ -37,7 +37,9 @@ function migrer(base: DatabaseSync): void {
   for (let i = version; i < MIGRATIONS.length; i++) {
     base.exec('BEGIN');
     try {
-      base.exec(MIGRATIONS[i]!);
+      const migration = MIGRATIONS[i]!;
+      if (typeof migration === 'string') base.exec(migration);
+      else migration(base);
       base.exec(`PRAGMA user_version = ${i + 1}`);
       base.exec('COMMIT');
     } catch (erreur) {

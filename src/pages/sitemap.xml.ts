@@ -5,7 +5,11 @@ import { aujourdhui } from '../utils/format';
 /** Plan du site dynamique : pages fixes + publications en ligne. */
 export const GET: APIRoute = ({ site, url }) => {
   const base = site ?? url;
-  const fixes = ['/', '/annonces', '/bons-plans', '/comment-ca-marche', '/contact'];
+  const fixes = [
+    '/', '/annonces', '/bons-plans', '/nouveautes', '/comment-ca-marche', '/qui-sommes-nous', '/nos-engagements',
+    '/nous-joindre', '/plan-du-site', '/conditions-utilisation', '/conditions-generales-de-vente',
+    '/referencement-et-classement', '/confidentialite',
+  ];
   const publications = db()
     .prepare(
       `SELECT slug, type, modifie_le FROM publications

@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CartePublication from '../components/cards/CartePublication.astro';
+import { nouveautes } from '../lib/publications';
+import { idsFavoris } from '../lib/interactions';
+
+const publications = nouveautes(7);
+const favoris = idsFavoris(Astro.locals.utilisateur?.id);
+const annonces = publications.filter((p) => p.type === 'annonce');
+const bonsPlans = publications.filter((p) => p.type === 'bon_plan');
+---
+
+<BaseLayout
+  titre="Nouveautés de la semaine"
+  description="Les annonces et bons plans publiés ces 7 derniers jours sur Carnet Hebdo, au Congo-Brazzaville."
+>
+  <div class="conteneur">
+    <header class="page-titre">
+      <h1>Nouveautés de la semaine</h1>
+      <p>Tout ce qui a été publié ces 7 derniers jours : {annonces.length} annonce{annonces.length > 1 ? 's' : ''} et {bonsPlans.length} bon{bonsPlans.length > 1 ? 's' : ''} plan{bonsPlans.length > 1 ? 's' : ''}.</p>
+    </header>
+
+    {
+      publications.length === 0 ? (
+        <div class="carte-formulaire vide">
+          <p>Rien de nouveau cette semaine pour l’instant.</p>
+          <p>
+            <a href="/publier" class="bouton bouton--principal">Publier une annonce</a>
+          </p>
+        </div>
+      ) : (
+        <>
+          {annonces.length > 0 && (
+            <section class="section" aria-labelledby="titre-nouvelles-annonces">
+              <h2 id="titre-nouvelles-annonces">Nouvelles annonces</h2>
+              <ul class="grille-cartes grille-cartes--4">
+                {annonces.map((p, i) => (
+                  <li>
+                    <CartePublication publication={p} favori={favoris.has(p.id)} prioritaire={i < 2} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {bonsPlans.length > 0 && (
+            <section class="section" aria-labelledby="titre-nouveaux-bons-plans">
+              <h2 id="titre-nouveaux-bons-plans">Nouveaux bons plans</h2>
+              <ul class="grille-cartes grille-cartes--4">
+                {bonsPlans.map((p) => (
+                  <li>
+                    <CartePublication publication={p} favori={favoris.has(p.id)} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .vide {
+    text-align: center;
+  }
+  .section {
+    padding-block: var(--space-3);
+  }
+</style>

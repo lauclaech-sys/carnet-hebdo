@@ -32,6 +32,8 @@ import Settings from '@lucide/astro/icons/settings';
 import Eye from '@lucide/astro/icons/eye';
 import Send from '@lucide/astro/icons/send';
 import Shield from '@lucide/astro/icons/shield';
+import EyeOff from '@lucide/astro/icons/eye-off';
+import Cookie from '@lucide/astro/icons/cookie';
 
 const ICONES = {
   recherche: Search,
@@ -62,6 +64,8 @@ const ICONES = {
   vue: Eye,
   envoyer: Send,
   admin: Shield,
+  vueMasquee: EyeOff,
+  cookie: Cookie,
 } as const;
 
 export type NomIcone = keyof typeof ICONES;

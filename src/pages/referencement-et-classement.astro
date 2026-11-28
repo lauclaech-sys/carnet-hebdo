@@ -1,0 +1,43 @@
+---
+import PageTexte from '../layouts/PageTexte.astro';
+import { moderationAPriori } from '../lib/moderation';
+---
+
+<PageTexte
+  titre="Référencement et classement des annonces"
+  description="Comment Carnet Hebdo référence, classe et retire les annonces et les bons plans."
+  chapo="Comment les annonces et les bons plans sont acceptés, classés et retirés sur Carnet Hebdo."
+>
+  <h2>Référencement : qui peut publier ?</h2>
+  <ul>
+    <li>Toute personne disposant d’un compte Carnet Hebdo, particulier ou professionnel.</li>
+    <li>
+      {moderationAPriori
+        ? 'Chaque publication est relue par l’équipe avant sa mise en ligne. Elle peut être refusée si elle ne respecte pas les conditions générales d’utilisation ; le motif du refus est indiqué à son auteur.'
+        : 'Les publications sont mises en ligne immédiatement et peuvent être retirées par l’équipe si elles ne respectent pas les conditions générales d’utilisation.'}
+    </li>
+    <li>Le dépôt d’une annonce est gratuit. Carnet Hebdo n’est pas rémunéré pour accepter une annonce.</li>
+  </ul>
+
+  <h2>Classement par défaut</h2>
+  <ol>
+    <li>
+      <strong>Publications mises en avant</strong> : les annonces bénéficiant d’une option de mise en avant payante
+      apparaissent en tête et portent toujours la mention « Sponsorisé ».
+    </li>
+    <li><strong>Date de publication</strong> : les autres annonces sont classées de la plus récente à la plus ancienne.</li>
+  </ol>
+
+  <h2>Tris et filtres au choix du visiteur</h2>
+  <p>
+    Vous pouvez trier par prix (croissant ou décroissant) ou, pour les bons plans, par date de fin la plus proche, et
+    filtrer par rubrique, catégorie, ville, prix ou mots-clés.
+  </p>
+
+  <h2>Retrait des annonces</h2>
+  <ul>
+    <li>Un bon plan dont la date de fin est dépassée n’apparaît plus dans les listes ; sa page indique « Offre expirée ».</li>
+    <li>L’auteur peut clôturer ou supprimer sa publication à tout moment depuis « Mon espace ».</li>
+    <li>Une annonce signalée et jugée contraire aux règles est retirée par l’équipe.</li>
+  </ul>
+</PageTexte>

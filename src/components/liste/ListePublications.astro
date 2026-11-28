@@ -5,7 +5,8 @@
  * conservation des filtres dans l'URL et message en l'absence de résultat.
  */
 import type { TypePublication } from '../../lib/types';
-import { listerCategories, listerVilles } from '../../lib/referentiel';
+import { arbreCategories, listerCategories, listerVilles } from '../../lib/referentiel';
+import OptionsCategories from '../ui/OptionsCategories.astro';
 import { rechercher, type Tri } from '../../lib/publications';
 import { idsFavoris } from '../../lib/interactions';
 import { entier } from '../../lib/validation';
@@ -22,6 +23,7 @@ const bonPlan = type === 'bon_plan';
 const p = Astro.url.searchParams;
 
 const categories = listerCategories(type);
+const rubriques = arbreCategories(type);
 const villes = listerVilles();
 
 const TRIS: Array<{ valeur: Tri; libelle: string }> = bonPlan
@@ -77,7 +79,7 @@ const action = Astro.url.pathname;
         <label for="f-categorie">Catégorie</label>
         <select id="f-categorie" name="categorie">
           <option value="">Toutes les catégories</option>
-          {categories.map((c) => <option value={c.slug} selected={c.slug === filtres.categorie}>{c.nom}</option>)}
+          <OptionsCategories rubriques={rubriques} mode="filtre" valeur={filtres.categorie} />
         </select>
       </div>
       <div class="champ">

@@ -1,0 +1,43 @@
+---
+import PageTexte from '../layouts/PageTexte.astro';
+import { moderationAPriori } from '../lib/moderation';
+---
+
+<PageTexte
+  titre="Nos engagements"
+  description="Les engagements de Carnet Hebdo : annonces vérifiées, données protégées, service gratuit et accessible."
+  chapo="Ce que Carnet Hebdo s’engage à faire pour vous offrir un journal d’annonces fiable."
+>
+  <h2>Des annonces relues</h2>
+  <p>
+    {moderationAPriori
+      ? 'Chaque publication est relue par notre équipe avant sa mise en ligne.'
+      : 'Notre équipe surveille les publications et retire celles qui ne respectent pas les règles.'}
+    Les annonces signalées par les internautes sont examinées rapidement.
+  </p>
+
+  <h2>La sécurité des échanges</h2>
+  <p>
+    Nous rappelons sur chaque annonce les bons réflexes : rencontre dans un lieu public, vérification du bien avant
+    paiement, aucun envoi d’argent à l’avance.
+  </p>
+
+  <h2>Vos données protégées</h2>
+  <p>
+    Nous ne collectons que les informations nécessaires au service. Seuls les moyens de contact que vous choisissez
+    sont affichés sur vos annonces. Les métadonnées de vos photos, dont la localisation, sont supprimées.
+  </p>
+
+  <h2>Un service simple et accessible</h2>
+  <p>
+    La consultation est libre et gratuite. Le site est conçu pour fonctionner sur mobile, même avec une connexion
+    lente, et pour être utilisable au clavier et avec les lecteurs d’écran.
+  </p>
+
+  <h2>La transparence</h2>
+  <p>
+    Nous expliquons comment les annonces sont classées sur la page
+    <a href="/referencement-et-classement">Référencement et classement des annonces</a>. Une annonce mise en avant
+    contre paiement porte toujours la mention « Sponsorisé ».
+  </p>
+</PageTexte>

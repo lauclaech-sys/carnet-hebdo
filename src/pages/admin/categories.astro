@@ -1,6 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { enregistrerCategorie, listerCategories, supprimerCategorie } from '../../lib/referentiel';
+import { arbreCategories, enregistrerCategorie, supprimerCategorie } from '../../lib/referentiel';
 import { definirFlash, lireFlash } from '../../lib/flash';
 import { texte } from '../../lib/validation';
 import type { Categorie } from '../../lib/types';
@@ -18,16 +18,26 @@ if (Astro.request.method === 'POST') {
     const r = supprimerCategorie(id);
     definirFlash(Astro.cookies, {
       type: 'succes',
-      message: r === 'supprimee' ? 'Catégorie supprimée.' : 'Catégorie utilisée par des publications : elle a été désactivée.',
+      message:
+        r === 'supprimee'
+          ? 'Catégorie supprimée.'
+          : 'Catégorie utilisée par des publications ou contenant des sous-catégories : elle a été désactivée.',
     });
   } else {
-    const nom = texte(form, 'nom', 60);
+    const nom = texte(form, 'nom', 80);
     const usage = USAGES.find((u) => u.valeur === form.get('usage'))?.valeur ?? 'tous';
     if (nom.length < 2) {
       definirFlash(Astro.cookies, { type: 'erreur', message: 'Le nom de la catégorie est obligatoire.' });
     } else {
       enregistrerCategorie(
-        { nom, description: texte(form, 'description', 200) || null, usage, ordre: Number(form.get('ordre')) || 0, active: form.get('active') === 'on' },
+        {
+          nom,
+          description: texte(form, 'description', 300) || null,
+          usage,
+          ordre: Number(form.get('ordre')) || 0,
+          active: form.get('active') === 'on',
+          parent_id: Number(form.get('parent_id')) || null,
+        },
         id,
       );
       definirFlash(Astro.cookies, { type: 'succes', message: `Catégorie « ${nom} » enregistrée.` });
@@ -36,63 +46,88 @@ if (Astro.request.method === 'POST') {
   return Astro.redirect('/admin/categories', 303);
 }
 
-const categories = listerCategories(undefined, true);
+const rubriques = arbreCategories(undefined, true);
 const flash = lireFlash(Astro.cookies);
 ---
 
-<AdminLayout titre="Catégories" flash={flash}>
-  <p>Les catégories proposées dans les formulaires et les filtres. Une catégorie utilisée ne peut pas être supprimée : elle est désactivée.</p>
+<AdminLayout titre="Rubriques et catégories" flash={flash}>
+  <p>
+    Les <strong>rubriques</strong> (Mode, Immobilier…) regroupent des <strong>sous-catégories</strong>. Les membres
+    classent leurs publications dans une sous-catégorie ; filtrer sur une rubrique affiche toutes ses sous-catégories.
+    Une catégorie utilisée ne peut pas être supprimée : elle est désactivée.
+  </p>
+  <p><a href="#ajouter">Ajouter une rubrique ou une catégorie</a></p>
 
-  <ul class="referentiel">
-    {
-      categories.map((c) => (
-        <li>
-          <form method="post" class="referentiel__ligne" aria-label={`Catégorie ${c.nom}`}>
-            <input type="hidden" name="id" value={c.id} />
-            <div class="champ">
-              <label for={`nom-${c.id}`}>Nom</label>
-              <input id={`nom-${c.id}`} name="nom" value={c.nom} required maxlength="60" />
-            </div>
-            <div class="champ">
-              <label for={`description-${c.id}`}>Exemples</label>
-              <input id={`description-${c.id}`} name="description" value={c.description ?? ''} maxlength="200" />
-            </div>
-            <div class="champ">
-              <label for={`usage-${c.id}`}>Utilisée pour</label>
-              <select id={`usage-${c.id}`} name="usage">
-                {USAGES.map((u) => <option value={u.valeur} selected={u.valeur === c.usage}>{u.libelle}</option>)}
-              </select>
-            </div>
-            <div class="champ champ--court">
-              <label for={`ordre-${c.id}`}>Ordre</label>
-              <input id={`ordre-${c.id}`} name="ordre" type="number" value={c.ordre} min="0" />
-            </div>
-            <label class="case">
-              <input type="checkbox" name="active" checked={!!c.active} /> Active
-            </label>
-            <div class="admin-actions">
-              <button type="submit" name="action" value="enregistrer" class="bouton bouton--principal bouton--petit">
-                Enregistrer<span class="visuellement-cache"> {c.nom}</span>
-              </button>
-              <button type="submit" name="action" value="supprimer" class="bouton bouton--danger bouton--petit" data-confirmer={`Supprimer la catégorie « ${c.nom} » ?`}>
-                Supprimer<span class="visuellement-cache"> {c.nom}</span>
-              </button>
-            </div>
-          </form>
-        </li>
-      ))
-    }
-  </ul>
+  {
+    rubriques.map((r) => (
+      <section class="rubrique" aria-label={`Rubrique ${r.nom}`}>
+        <ul class="referentiel">
+          {[r, ...r.enfants].map((c) => (
+            <li class:list={[{ 'referentiel__enfant': c.parent_id !== null }]}>
+              <form method="post" class="referentiel__ligne" aria-label={c.parent_id ? `Catégorie ${c.nom}` : `Rubrique ${c.nom}`}>
+                <input type="hidden" name="id" value={c.id} />
+                <div class="champ">
+                  <label for={`nom-${c.id}`}>{c.parent_id ? 'Sous-catégorie' : 'Rubrique'}</label>
+                  <input id={`nom-${c.id}`} name="nom" value={c.nom} required maxlength="80" />
+                </div>
+                <div class="champ">
+                  <label for={`description-${c.id}`}>Exemples</label>
+                  <input id={`description-${c.id}`} name="description" value={c.description ?? ''} maxlength="300" />
+                </div>
+                <div class="champ">
+                  <label for={`parent-${c.id}`}>Dans la rubrique</label>
+                  <select id={`parent-${c.id}`} name="parent_id" disabled={c.parent_id === null && r.enfants.length > 0}>
+                    <option value="">— Aucune (c’est une rubrique) —</option>
+                    {rubriques.filter((x) => x.id !== c.id).map((x) => (
+                      <option value={x.id} selected={x.id === c.parent_id}>{x.nom}</option>
+                    ))}
+                  </select>
+                </div>
+                <div class="champ">
+                  <label for={`usage-${c.id}`}>Utilisée pour</label>
+                  <select id={`usage-${c.id}`} name="usage">
+                    {USAGES.map((u) => <option value={u.valeur} selected={u.valeur === c.usage}>{u.libelle}</option>)}
+                  </select>
+                </div>
+                <div class="champ champ--court">
+                  <label for={`ordre-${c.id}`}>Ordre</label>
+                  <input id={`ordre-${c.id}`} name="ordre" type="number" value={c.ordre} min="0" />
+                </div>
+                <label class="case">
+                  <input type="checkbox" name="active" checked={!!c.active} /> Active
+                </label>
+                <div class="admin-actions">
+                  <button type="submit" name="action" value="enregistrer" class="bouton bouton--principal bouton--petit">
+                    Enregistrer<span class="visuellement-cache"> {c.nom}</span>
+                  </button>
+                  <button type="submit" name="action" value="supprimer" class="bouton bouton--danger bouton--petit" data-confirmer={`Supprimer « ${c.nom} » ?`}>
+                    Supprimer<span class="visuellement-cache"> {c.nom}</span>
+                  </button>
+                </div>
+              </form>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
 
-  <h2>Ajouter une catégorie</h2>
+  <h2 id="ajouter">Ajouter une rubrique ou une catégorie</h2>
   <form method="post" class="referentiel__ligne carte-formulaire">
     <div class="champ">
       <label for="nouveau-nom">Nom <span class="obligatoire" aria-hidden="true">*</span></label>
-      <input id="nouveau-nom" name="nom" required maxlength="60" />
+      <input id="nouveau-nom" name="nom" required maxlength="80" />
     </div>
     <div class="champ">
       <label for="nouveau-description">Exemples</label>
-      <input id="nouveau-description" name="description" maxlength="200" />
+      <input id="nouveau-description" name="description" maxlength="300" />
+    </div>
+    <div class="champ">
+      <label for="nouveau-parent">Dans la rubrique</label>
+      <select id="nouveau-parent" name="parent_id">
+        <option value="">— Aucune (nouvelle rubrique) —</option>
+        {rubriques.map((x) => <option value={x.id}>{x.nom}</option>)}
+      </select>
     </div>
     <div class="champ">
       <label for="nouveau-usage">Utilisée pour</label>
@@ -102,10 +137,10 @@ const flash = lireFlash(Astro.cookies);
     </div>
     <div class="champ champ--court">
       <label for="nouveau-ordre">Ordre</label>
-      <input id="nouveau-ordre" name="ordre" type="number" value={categories.length + 1} min="0" />
+      <input id="nouveau-ordre" name="ordre" type="number" value="0" min="0" />
     </div>
     <label class="case"><input type="checkbox" name="active" checked /> Active</label>
-    <button type="submit" class="bouton bouton--principal">Ajouter la catégorie</button>
+    <button type="submit" class="bouton bouton--principal">Ajouter</button>
   </form>
 </AdminLayout>
 
@@ -118,13 +153,23 @@ const flash = lireFlash(Astro.cookies);
 </script>
 
 <style>
+  .rubrique {
+    margin-bottom: var(--space-3);
+  }
   .referentiel {
     list-style: none;
-    margin: 0 0 var(--space-6);
+    margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+  }
+  .referentiel > li:first-child .referentiel__ligne {
+    border-left: 4px solid var(--color-jaune);
+    background: var(--color-jaune-pale);
+  }
+  .referentiel__enfant {
+    margin-left: var(--space-3);
   }
   .referentiel__ligne {
     display: grid;
@@ -137,7 +182,7 @@ const flash = lireFlash(Astro.cookies);
   }
   @media (min-width: 64em) {
     .referentiel__ligne {
-      grid-template-columns: 1.2fr 1.6fr 1.2fr 80px auto auto;
+      grid-template-columns: 1.3fr 1.6fr 1.2fr 1.1fr 70px auto auto;
     }
   }
   .referentiel__ligne .champ {

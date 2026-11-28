@@ -24,21 +24,8 @@ const VILLES: Array<[nom: string, departement: string, lat: number, lon: number,
   ['Ewo', 'Cuvette-Ouest', -0.8725, 14.8206, false],
 ];
 
-const CATEGORIES: Array<[nom: string, description: string, usage: 'tous' | 'annonce' | 'bon_plan']> = [
-  ['Immobilier', 'Locations, ventes, terrains', 'annonce'],
-  ['Véhicules', 'Voitures, motos, pièces', 'annonce'],
-  ['Emploi', "Offres d'emploi, missions et recrutement", 'annonce'],
-  ["Demandes d'emploi", 'Candidats à la recherche d’un poste', 'annonce'],
-  ['Services', 'Dépannage, livraison, prestations', 'tous'],
-  ['Maison et équipement', 'Meubles, électroménager, décoration', 'tous'],
-  ['Téléphones et informatique', 'Smartphones, ordinateurs, accessoires', 'tous'],
-  ['Mode et beauté', 'Vêtements, accessoires, soins', 'tous'],
-  ['Éducation', 'Livres, cours et formations', 'tous'],
-  ['Événements et loisirs', 'Sorties, activités, spectacles', 'tous'],
-  ['Fonds de commerce', 'Restaurant, dépôt de boissons, dépôt de gaz, salon de coiffure, boutique…', 'annonce'],
-  ['Restaurants et sorties', 'Menus, happy hours, offres de restaurants et bars', 'bon_plan'],
-  ['Alimentation et courses', 'Promotions des marchés, supérettes et boulangeries', 'bon_plan'],
-];
+// Les catégories (rubriques et sous-catégories) sont créées par la migration 3 :
+// voir src/lib/db/arborescence.ts.
 
 const OPTIONS_MISE_EN_AVANT: Array<[code: string, libelle: string, description: string, jours: number, prix: number]> = [
   ['remontee', 'Remontée en tête', 'La publication repasse en tête des résultats.', 1, 0],
@@ -60,11 +47,6 @@ export async function initialiserDonnees(base: DatabaseSync): Promise<void> {
     VILLES.forEach(([nom, dep, lat, lon, principale], i) =>
       ins.run(slugifier(nom), nom, dep, lat, lon, principale ? 1 : 0, i + 1),
     );
-  }
-
-  if (compte('categories') === 0) {
-    const ins = base.prepare('INSERT INTO categories (slug, nom, description, usage, ordre) VALUES (?, ?, ?, ?, ?)');
-    CATEGORIES.forEach(([nom, description, usage], i) => ins.run(slugifier(nom), nom, description, usage, i + 1));
   }
 
   if (compte('options_mise_en_avant') === 0) {
@@ -125,19 +107,19 @@ async function insererDemo(base: DatabaseSync): Promise<void> {
   ].map((r) => Number(r.lastInsertRowid));
 
   const contenus: Demo[] = [
-    { type: 'annonce', auteur: 0, categorie: 'immobilier', ville: 'brazzaville', quartier: 'Moungali', titre: 'Studio meublé à louer près du marché Total', description: 'Studio meublé avec douche interne, eau et électricité. Quartier calme, proche des transports.\n\nAnnonce fictive de démonstration.', prix: 85000, debattre: true, ilYaJours: 0 },
-    { type: 'annonce', auteur: 2, categorie: 'vehicules', ville: 'dolisie', titre: 'Moto Yamaha 125 en bon état', description: 'Moto entretenue régulièrement, papiers à jour. Visible à Dolisie centre.\n\nAnnonce fictive de démonstration.', prix: 650000, debattre: true, ilYaJours: 1 },
-    { type: 'annonce', auteur: 1, categorie: 'telephones-et-informatique', ville: 'pointe-noire', quartier: 'Centre-ville', titre: 'Ordinateur portable 15 pouces reconditionné', description: 'Processeur récent, 8 Go de mémoire, SSD 256 Go. Garantie boutique 3 mois.\n\nAnnonce fictive de démonstration.', prix: 210000, ilYaJours: 1 },
-    { type: 'annonce', auteur: 0, categorie: 'emploi', ville: 'brazzaville', quartier: 'Bacongo', titre: 'Recherche vendeuse pour boutique de pagnes', description: 'Poste à temps plein, du lundi au samedi. Expérience en vente appréciée.\n\nAnnonce fictive de démonstration.', ilYaJours: 2 },
+    { type: 'annonce', auteur: 0, categorie: 'location-appartements', ville: 'brazzaville', quartier: 'Moungali', titre: 'Studio meublé à louer près du marché Total', description: 'Studio meublé avec douche interne, eau et électricité. Quartier calme, proche des transports.\n\nAnnonce fictive de démonstration.', prix: 85000, debattre: true, ilYaJours: 0 },
+    { type: 'annonce', auteur: 2, categorie: 'motos-et-scooters', ville: 'dolisie', titre: 'Moto Yamaha 125 en bon état', description: 'Moto entretenue régulièrement, papiers à jour. Visible à Dolisie centre.\n\nAnnonce fictive de démonstration.', prix: 650000, debattre: true, ilYaJours: 1 },
+    { type: 'annonce', auteur: 1, categorie: 'ordinateurs', ville: 'pointe-noire', quartier: 'Centre-ville', titre: 'Ordinateur portable 15 pouces reconditionné', description: 'Processeur récent, 8 Go de mémoire, SSD 256 Go. Garantie boutique 3 mois.\n\nAnnonce fictive de démonstration.', prix: 210000, ilYaJours: 1 },
+    { type: 'annonce', auteur: 0, categorie: 'offres-cdi', ville: 'brazzaville', quartier: 'Bacongo', titre: 'Recherche vendeuse pour boutique de pagnes', description: 'Poste à temps plein, du lundi au samedi. Expérience en vente appréciée.\n\nAnnonce fictive de démonstration.', ilYaJours: 2 },
     { type: 'annonce', auteur: 2, categorie: 'demandes-d-emploi', ville: 'dolisie', titre: 'Chauffeur permis B cherche emploi', description: 'Cinq ans d’expérience, disponible immédiatement, connaît bien la région du Niari.\n\nAnnonce fictive de démonstration.', nature: 'demande', ilYaJours: 3 },
-    { type: 'annonce', auteur: 1, categorie: 'maison-et-equipement', ville: 'pointe-noire', titre: 'Réfrigérateur 200 L', description: 'Réfrigérateur fonctionnel, consommation réduite. Livraison possible sur Pointe-Noire.\n\nAnnonce fictive de démonstration.', prix: 120000, ilYaJours: 4 },
-    { type: 'annonce', auteur: 0, categorie: 'services', ville: 'brazzaville', titre: 'Cours de soutien en mathématiques à domicile', description: 'Collège et lycée, préparation au BEPC et au BAC.\n\nAnnonce fictive de démonstration.', prix: 5000, ilYaJours: 5 },
-    { type: 'annonce', auteur: 2, categorie: 'fonds-de-commerce', ville: 'nkayi', titre: 'Dépôt de boissons à céder', description: 'Emplacement passant, clientèle fidèle, stock inclus.\n\nAnnonce fictive de démonstration.', prix: 1500000, debattre: true, ilYaJours: 9 },
+    { type: 'annonce', auteur: 1, categorie: 'electromenager', ville: 'pointe-noire', titre: 'Réfrigérateur 200 L', description: 'Réfrigérateur fonctionnel, consommation réduite. Livraison possible sur Pointe-Noire.\n\nAnnonce fictive de démonstration.', prix: 120000, ilYaJours: 4 },
+    { type: 'annonce', auteur: 0, categorie: 'cours-et-soutien-scolaire', ville: 'brazzaville', titre: 'Cours de soutien en mathématiques à domicile', description: 'Collège et lycée, préparation au BEPC et au BAC.\n\nAnnonce fictive de démonstration.', prix: 5000, ilYaJours: 5 },
+    { type: 'annonce', auteur: 2, categorie: 'depots-de-boissons', ville: 'nkayi', titre: 'Dépôt de boissons à céder', description: 'Emplacement passant, clientèle fidèle, stock inclus.\n\nAnnonce fictive de démonstration.', prix: 1500000, debattre: true, ilYaJours: 9 },
     { type: 'bon_plan', auteur: 1, categorie: 'restaurants-et-sorties', ville: 'pointe-noire', titre: 'Menu du midi à prix réduit', enseigne: 'Restaurant Exemple', avantage: '-20 %', prix: 4000, conditions: 'Du lundi au vendredi, de 12 h à 15 h.', description: 'Plat du jour, boisson et dessert.\n\nBon plan fictif de démonstration.', finDansJours: 14, ilYaJours: 0 },
-    { type: 'bon_plan', auteur: 1, categorie: 'telephones-et-informatique', ville: 'pointe-noire', titre: 'Coque et verre trempé offerts', enseigne: 'Boutique Exemple', avantage: 'Accessoires offerts', conditions: 'Pour tout achat d’un smartphone.', description: 'Offre valable dans la limite des stocks.\n\nBon plan fictif de démonstration.', finDansJours: 7, ilYaJours: 1 },
+    { type: 'bon_plan', auteur: 1, categorie: 'accessoires-telephones', ville: 'pointe-noire', titre: 'Coque et verre trempé offerts', enseigne: 'Boutique Exemple', avantage: 'Accessoires offerts', conditions: 'Pour tout achat d’un smartphone.', description: 'Offre valable dans la limite des stocks.\n\nBon plan fictif de démonstration.', finDansJours: 7, ilYaJours: 1 },
     { type: 'bon_plan', auteur: 0, categorie: 'alimentation-et-courses', ville: 'brazzaville', titre: 'Pain du soir à moitié prix', enseigne: 'Boulangerie Exemple', avantage: '-50 %', conditions: 'Tous les jours après 19 h.', description: 'Baguettes et pains ronds de la journée.\n\nBon plan fictif de démonstration.', ilYaJours: 2 },
     { type: 'bon_plan', auteur: 0, categorie: 'evenements-et-loisirs', ville: 'brazzaville', titre: 'Entrée gratuite au concert de quartier', enseigne: 'Association Exemple', avantage: 'Gratuit', prix: 0, conditions: 'Sur présentation de cette annonce.', description: 'Soirée musicale en plein air.\n\nBon plan fictif de démonstration.', finDansJours: -2, ilYaJours: 12 },
-    { type: 'bon_plan', auteur: 2, categorie: 'mode-et-beaute', ville: 'dolisie', titre: 'Tresses enfants à tarif réduit', enseigne: 'Salon Exemple', avantage: '-30 %', prix: 3500, conditions: 'Le mercredi uniquement.', description: 'Sur rendez-vous.\n\nBon plan fictif de démonstration.', finDansJours: 21, ilYaJours: 3 },
+    { type: 'bon_plan', auteur: 2, categorie: 'beaute-et-bien-etre', ville: 'dolisie', titre: 'Tresses enfants à tarif réduit', enseigne: 'Salon Exemple', avantage: '-30 %', prix: 3500, conditions: 'Le mercredi uniquement.', description: 'Sur rendez-vous.\n\nBon plan fictif de démonstration.', finDansJours: 21, ilYaJours: 3 },
   ];
 
   const ins = base.prepare(

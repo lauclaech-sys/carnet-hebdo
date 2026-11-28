@@ -1,0 +1,164 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { arbreCategories, listerVilles } from '../lib/referentiel';
+
+const rubriquesAnnonces = arbreCategories('annonce');
+const rubriquesBonsPlans = arbreCategories('bon_plan');
+const villes = listerVilles();
+
+const pages = [
+  {
+    titre: 'Carnet Hebdo',
+    liens: [
+      ['/', 'Accueil'],
+      ['/nouveautes', 'Nouveautés de la semaine'],
+      ['/qui-sommes-nous', 'Qui sommes-nous ?'],
+      ['/nos-engagements', 'Nos engagements'],
+      ['/comment-ca-marche', 'Comment ça marche'],
+      ['/nous-joindre', 'Nous joindre'],
+    ],
+  },
+  {
+    titre: 'Votre compte',
+    liens: [
+      ['/publier', 'Publier une annonce'],
+      ['/inscription', 'Créer un compte'],
+      ['/connexion', 'Se connecter'],
+      ['/mon-espace', 'Mon espace'],
+    ],
+  },
+  {
+    titre: 'Informations légales',
+    liens: [
+      ['/conditions-utilisation', 'Conditions générales d’utilisation'],
+      ['/conditions-generales-de-vente', 'Conditions générales de vente'],
+      ['/referencement-et-classement', 'Référencement et classement des annonces'],
+      ['/confidentialite', 'Confidentialité et cookies'],
+    ],
+  },
+];
+---
+
+<BaseLayout titre="Plan du site" description="Plan du site Carnet Hebdo : toutes les rubriques, catégories, villes et pages d’information.">
+  <div class="conteneur">
+    <header class="page-titre">
+      <h1>Plan du site</h1>
+      <p>Toutes les rubriques et pages de Carnet Hebdo.</p>
+    </header>
+
+    <div class="plan">
+      {
+        pages.map((bloc) => (
+          <section class="plan__bloc">
+            <h2>{bloc.titre}</h2>
+            <ul>
+              {bloc.liens.map(([href, libelle]) => (
+                <li>
+                  <a href={href}>{libelle}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+
+    <section class="plan__bloc plan__bloc--large" aria-labelledby="plan-annonces">
+      <h2 id="plan-annonces"><a href="/annonces">Annonces</a></h2>
+      <div class="plan__rubriques">
+        {
+          rubriquesAnnonces.map((r) => (
+            <div>
+              <h3>
+                <a href={`/annonces?categorie=${r.slug}`}>{r.nom}</a>
+              </h3>
+              {r.enfants.length > 0 && (
+                <ul>
+                  {r.enfants.map((c) => (
+                    <li>
+                      <a href={`/annonces?categorie=${c.slug}`}>{c.nom}</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="plan__bloc plan__bloc--large" aria-labelledby="plan-bons-plans">
+      <h2 id="plan-bons-plans"><a href="/bons-plans">Bons plans</a></h2>
+      <ul class="plan__colonnes">
+        {
+          rubriquesBonsPlans.map((r) => (
+            <li>
+              <a href={`/bons-plans?categorie=${r.slug}`}>{r.nom}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="plan__bloc plan__bloc--large" aria-labelledby="plan-villes">
+      <h2 id="plan-villes">Annonces par ville</h2>
+      <ul class="plan__colonnes">
+        {
+          villes.map((v) => (
+            <li>
+              <a href={`/annonces?ville=${v.slug}`}>Annonces à {v.nom}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .plan {
+    display: grid;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+  @media (min-width: 48em) {
+    .plan {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .plan__bloc {
+    background: var(--color-surface);
+    border: var(--border);
+    border-radius: var(--radius-card);
+    padding: var(--space-3);
+  }
+  .plan__bloc--large {
+    margin-bottom: var(--space-3);
+  }
+  .plan__bloc h2 {
+    font-size: var(--fs-h3);
+  }
+  .plan__bloc h3 {
+    font-size: var(--fs-body);
+    margin-bottom: var(--space-1);
+  }
+  .plan ul,
+  .plan__bloc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .plan__bloc li a {
+    display: inline-block;
+    padding-block: 4px;
+  }
+  .plan__rubriques {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  }
+  .plan__colonnes {
+    columns: 14rem;
+    column-gap: var(--space-3);
+  }
+</style>

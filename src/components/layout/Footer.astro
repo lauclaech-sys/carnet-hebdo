@@ -13,21 +13,36 @@ const annee = new Date().getFullYear();
       <ul>
         <li><a href="/annonces">Annonces</a></li>
         <li><a href="/bons-plans">Bons plans</a></li>
+        <li><a href="/nouveautes">Nouveautés</a></li>
         <li><a href="/publier">Publier une annonce</a></li>
       </ul>
     </nav>
-    <nav aria-label="Aide et informations">
-      <h2 class="pied__titre">Aide</h2>
+    <nav aria-label="Carnet Hebdo">
+      <h2 class="pied__titre">Carnet Hebdo</h2>
       <ul>
+        <li><a href="/qui-sommes-nous">Qui sommes-nous ?</a></li>
+        <li><a href="/nos-engagements">Nos engagements</a></li>
         <li><a href="/comment-ca-marche">Comment ça marche</a></li>
-        <li><a href="/contact">Contact</a></li>
-        <li><a href="/conditions-utilisation">Conditions d’utilisation</a></li>
+        <li><a href="/nous-joindre">Nous joindre</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Informations légales">
+      <h2 class="pied__titre">Informations</h2>
+      <ul>
+        <li><a href="/conditions-utilisation">Conditions générales d’utilisation</a></li>
+        <li><a href="/conditions-generales-de-vente">Conditions générales de vente</a></li>
+        <li><a href="/referencement-et-classement">Référencement et classement des annonces</a></li>
         <li><a href="/confidentialite">Confidentialité</a></li>
+        <li><a href="/confidentialite#cookies" data-gerer-cookies>Gérer les cookies</a></li>
+        <li><a href="/plan-du-site">Plan du site</a></li>
       </ul>
     </nav>
   </div>
   <div class="conteneur pied__bas">
-    <p>© {annee} Carnet Hebdo. Les annonces sont publiées sous la responsabilité de leurs auteurs.</p>
+    <p>
+      © {annee} Carnet Hebdo. Carnet Hebdo met en relation les internautes : les annonces sont publiées sous la seule
+      responsabilité de leurs auteurs.
+    </p>
   </div>
 </footer>
 
@@ -47,7 +62,7 @@ const annee = new Date().getFullYear();
   }
   @media (min-width: 48em) {
     .pied__grille {
-      grid-template-columns: 2fr 1fr 1fr;
+      grid-template-columns: 1.4fr 1fr 1fr 1.3fr;
     }
   }
   .pied__nom {

@@ -1,0 +1,276 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { slugifier } from '../../utils/format';
+
+type Usage = 'tous' | 'annonce' | 'bon_plan';
+
+interface SousCategorie {
+  nom: string;
+  /** Exemples affichés dans l'administration et sous la catégorie. */
+  description?: string;
+  slug?: string;
+  usage?: Usage;
+}
+
+interface Rubrique extends SousCategorie {
+  usage: Usage;
+  enfants: SousCategorie[];
+}
+
+/**
+ * Rubriques et sous-catégories de départ (modifiables ensuite dans /admin/categories).
+ * Une publication se classe dans une sous-catégorie ; filtrer sur une rubrique
+ * affiche toutes ses sous-catégories.
+ */
+export const ARBORESCENCE: Rubrique[] = [
+  {
+    nom: 'Immobilier',
+    usage: 'annonce',
+    description: 'Vente, location, terrains, bureaux',
+    enfants: [
+      { nom: 'Vente – Appartements', description: 'Appartements à vendre' },
+      { nom: 'Vente – Maisons', description: 'Maisons et villas à vendre' },
+      { nom: 'Vente – Terrains', description: 'Parcelles et terrains' },
+      { nom: 'Immeubles et programmes neufs', description: 'Immeubles, appartements et maisons neufs' },
+      { nom: 'Location – Appartements', description: 'Studios, appartements, chambres' },
+      { nom: 'Location – Maisons', description: 'Maisons et villas à louer' },
+      { nom: 'Location – Bureaux et commerces', description: 'Bureaux, boutiques, entrepôts' },
+      { nom: 'Services immobiliers et déménagement', description: 'Agences, déménageurs, gestion locative' },
+    ],
+  },
+  {
+    nom: 'Emploi',
+    usage: 'annonce',
+    description: "Offres et demandes d'emploi",
+    enfants: [
+      { nom: 'Offres – CDI', description: 'Contrats à durée indéterminée' },
+      { nom: 'Offres – CDD', description: 'Contrats à durée déterminée' },
+      { nom: 'Offres – Intérim', description: 'Missions temporaires' },
+      { nom: 'Offres – Indépendants et missions', description: 'Freelance, prestations ponctuelles' },
+      { nom: 'Apprentissage et stages', description: 'Apprentissage, stages, alternance' },
+      { nom: 'Bénévolat', description: 'Associations, missions bénévoles' },
+      { nom: 'Formation professionnelle', description: 'Formations qualifiantes et certifiantes' },
+      { nom: "Demandes d'emploi", description: 'Candidats à la recherche d’un poste' },
+    ],
+  },
+  {
+    nom: 'Véhicules',
+    usage: 'annonce',
+    description: 'Voitures, motos, utilitaires, pièces',
+    enfants: [
+      { nom: 'Voitures' },
+      { nom: 'Motos et scooters' },
+      { nom: 'Utilitaires et camions' },
+      { nom: 'Pièces et accessoires auto-moto', slug: 'pieces-et-accessoires-auto-moto' },
+      { nom: 'Location de véhicules' },
+    ],
+  },
+  {
+    nom: 'Mode',
+    usage: 'tous',
+    description: 'Vêtements, chaussures, montres, bijoux et accessoires',
+    enfants: [
+      { nom: 'Vêtements – Femmes' },
+      { nom: 'Vêtements – Hommes' },
+      { nom: 'Vêtements – Enfants' },
+      { nom: 'Vêtements – Maternité' },
+      { nom: 'Chaussures – Femmes' },
+      { nom: 'Chaussures – Hommes' },
+      { nom: 'Chaussures – Enfants' },
+      { nom: 'Montres et bijoux – Femmes' },
+      { nom: 'Montres et bijoux – Hommes' },
+      { nom: 'Montres et bijoux – Enfants' },
+      { nom: 'Montres et bijoux – Mixtes' },
+      { nom: 'Accessoires et gadgets – Femmes' },
+      { nom: 'Accessoires et gadgets – Hommes' },
+      { nom: 'Accessoires et gadgets – Enfants' },
+      { nom: 'Accessoires et gadgets – Mixtes' },
+    ],
+  },
+  {
+    nom: 'Maison et jardin',
+    usage: 'tous',
+    description: 'Électroménager, meubles, décoration, linge, bricolage',
+    enfants: [
+      { nom: 'Électroménager', description: 'Aspirateur, four, lave-linge, lave-vaisselle, micro-ondes, réfrigérateur…' },
+      { nom: 'Art de la table', description: 'Assiettes, services et vaisselle, verres…' },
+      { nom: 'Ameublement', description: 'Armoire, buffet, canapé, chaise, table, tabouret et banc, fauteuil, lit, meuble de cuisine, table de salle à manger…' },
+      { nom: 'Décoration', description: 'Applique, horloge et pendule, lampadaire, lampe, miroir, rideau, voilage et store, suspension, tableau et toile, tapis, vase et céramique…' },
+      { nom: 'Linge de maison', description: 'Équipement du lit, déco textile, linge de bain, linge de lit, linge de table…' },
+      { nom: 'Bricolage', description: 'Outillage, quincaillerie, électricité, plomberie, peinture…' },
+      { nom: 'Jardin et extérieur', description: 'Mobilier de jardin, plantes, arrosage, barbecue…' },
+      { nom: 'Papeterie et fournitures scolaires', description: 'Cahiers, cartables, fournitures de bureau…' },
+    ],
+  },
+  {
+    nom: 'Électronique',
+    usage: 'tous',
+    description: 'Ordinateurs, téléphones, télévisions, consoles',
+    enfants: [
+      { nom: 'Ordinateurs', description: 'Portables, ordinateurs de bureau' },
+      { nom: 'Accessoires informatiques', description: 'Clavier, souris, écran, imprimante, stockage…' },
+      { nom: 'Tablettes et liseuses' },
+      { nom: 'Photo, audio et vidéo', description: 'Télévision, enceinte, appareil photo, casque, vidéoprojecteur, écouteurs…' },
+      { nom: 'Téléphones et objets connectés', description: 'Apple, Samsung, Huawei, Sony, OnePlus, Google, Tecno, Infinix…' },
+      { nom: 'Accessoires téléphones et objets connectés', slug: 'accessoires-telephones' },
+      { nom: 'Consoles et jeux vidéo', description: 'PlayStation, Xbox, Nintendo, jeux…' },
+    ],
+  },
+  {
+    nom: 'Loisirs',
+    usage: 'tous',
+    description: 'Jeux, jouets, sport, musique, sorties',
+    enfants: [
+      { nom: 'Jeux vidéo' },
+      { nom: 'Jeux de société' },
+      { nom: 'Jouets, poupées et accessoires', slug: 'jouets-et-poupees' },
+      { nom: 'Sport et plein air' },
+      { nom: 'Instruments de musique' },
+      { nom: 'Livres, films et musique' },
+      { nom: 'Événements et sorties', slug: 'evenements-et-loisirs', description: 'Sorties, activités, spectacles, concerts' },
+    ],
+  },
+  {
+    nom: 'Animaux de compagnie',
+    usage: 'tous',
+    description: 'Chiens, chats, oiseaux, accessoires',
+    enfants: [
+      { nom: 'Chiens' },
+      { nom: 'Chats' },
+      { nom: 'Oiseaux' },
+      { nom: 'Poissons et aquariums' },
+      { nom: 'Autres animaux' },
+      { nom: 'Accessoires et alimentation animale' },
+      { nom: 'Services pour animaux', description: 'Garde, toilettage, vétérinaire…' },
+    ],
+  },
+  {
+    nom: 'Services',
+    usage: 'tous',
+    description: 'Dépannage, livraison, cours, beauté, événementiel',
+    enfants: [
+      { nom: 'Dépannage et réparation', description: 'Électricien, plombier, réparation téléphones et électroménager…' },
+      { nom: 'Livraison et transport' },
+      { nom: 'Ménage et aide à domicile' },
+      { nom: 'Cours et soutien scolaire' },
+      { nom: 'Beauté et bien-être', description: 'Coiffure, tresses, esthétique, massage…' },
+      { nom: 'Événementiel et traiteur', description: 'Mariages, anniversaires, sonorisation, décoration…' },
+      { nom: 'Informatique et numérique', description: 'Création de site, maintenance, graphisme…' },
+      { nom: 'Autres services' },
+    ],
+  },
+  {
+    nom: 'Tourisme',
+    usage: 'tous',
+    description: 'Hébergements, excursions, voyages',
+    enfants: [
+      { nom: 'Hébergements', description: 'Hôtels, auberges, appartements meublés' },
+      { nom: 'Excursions et visites', description: 'Parcs nationaux, chutes, plages, circuits' },
+      { nom: 'Voyages et billets', description: 'Billets d’avion, de bus, de bateau' },
+      { nom: 'Location et guides touristiques' },
+    ],
+  },
+  {
+    nom: 'Éducation et formation',
+    slug: 'education',
+    usage: 'tous',
+    description: 'Cours, formations, livres et manuels',
+    enfants: [
+      { nom: 'Cours particuliers' },
+      { nom: 'Écoles et formations' },
+      { nom: 'Livres et manuels scolaires' },
+    ],
+  },
+  {
+    nom: 'Fonds de commerce',
+    usage: 'annonce',
+    description: 'Commerces à céder ou à reprendre',
+    enfants: [
+      { nom: 'Restaurants et bars' },
+      { nom: 'Dépôts de boissons' },
+      { nom: 'Dépôts de gaz' },
+      { nom: 'Salons de coiffure et beauté' },
+      { nom: 'Boutiques' },
+      { nom: 'Autres commerces' },
+    ],
+  },
+  {
+    nom: 'Restaurants et sorties',
+    usage: 'bon_plan',
+    description: 'Menus, happy hours, offres de restaurants et bars',
+    enfants: [],
+  },
+  {
+    nom: 'Alimentation et courses',
+    usage: 'bon_plan',
+    description: 'Promotions des marchés, supérettes et boulangeries',
+    enfants: [],
+  },
+];
+
+/**
+ * Anciennes catégories (première version du site) remplacées par la nouvelle
+ * arborescence : leurs publications sont reclassées, puis elles sont supprimées.
+ */
+const CORRESPONDANCES: Record<string, string> = {
+  'maison-et-equipement': 'electromenager',
+  'telephones-et-informatique': 'telephones-et-objets-connectes',
+  'mode-et-beaute': 'beaute-et-bien-etre',
+  immobilier: 'location-appartements',
+  vehicules: 'motos-et-scooters',
+  emploi: 'offres-cdi',
+  services: 'autres-services',
+  'fonds-de-commerce': 'autres-commerces',
+  education: 'cours-particuliers',
+};
+
+/**
+ * Crée ou met à jour l'arborescence (par slug), reclasse les publications des
+ * anciennes catégories et supprime celles qui ne servent plus.
+ * Utilisée une seule fois, par la migration 3.
+ */
+export function appliquerArborescence(base: DatabaseSync): void {
+  const trouver = base.prepare('SELECT id FROM categories WHERE slug = ?');
+  const inserer = base.prepare(
+    'INSERT INTO categories (slug, nom, description, usage, ordre, parent_id, active) VALUES (?, ?, ?, ?, ?, ?, 1)',
+  );
+  const majour = base.prepare(
+    'UPDATE categories SET nom = ?, description = ?, usage = ?, ordre = ?, parent_id = ?, active = 1 WHERE id = ?',
+  );
+  const enregistrer = (c: SousCategorie, usage: Usage, ordre: number, parentId: number | null): number => {
+    const slug = c.slug ?? slugifier(c.nom);
+    const existant = trouver.get(slug) as { id: number } | undefined;
+    if (existant) {
+      majour.run(c.nom, c.description ?? null, usage, ordre, parentId, existant.id);
+      return existant.id;
+    }
+    return Number(inserer.run(slug, c.nom, c.description ?? null, usage, ordre, parentId).lastInsertRowid);
+  };
+
+  const slugsUtiles = new Set<string>();
+  ARBORESCENCE.forEach((r) => {
+    slugsUtiles.add(r.slug ?? slugifier(r.nom));
+    r.enfants.forEach((e) => slugsUtiles.add(e.slug ?? slugifier(e.nom)));
+  });
+
+  // 1. Les rubriques d'abord (sans parent), puis leurs sous-catégories.
+  ARBORESCENCE.forEach((rubrique, i) => {
+    const id = enregistrer(rubrique, rubrique.usage, (i + 1) * 100, null);
+    rubrique.enfants.forEach((enfant, j) => enregistrer(enfant, enfant.usage ?? rubrique.usage, (i + 1) * 100 + j + 1, id));
+  });
+
+  // 2. Reclassement : aucune publication ne doit rester sur une rubrique qui a des sous-catégories,
+  //    ni sur une ancienne catégorie disparue.
+  const reclasser = base.prepare(
+    'UPDATE publications SET categorie_id = (SELECT id FROM categories WHERE slug = ?) WHERE categorie_id = (SELECT id FROM categories WHERE slug = ?)',
+  );
+  for (const [ancien, nouveau] of Object.entries(CORRESPONDANCES)) reclasser.run(nouveau, ancien);
+
+  // 3. Suppression des anciennes catégories devenues inutiles et vides.
+  const anciennes = base.prepare('SELECT id, slug FROM categories').all() as Array<{ id: number; slug: string }>;
+  const compter = base.prepare('SELECT COUNT(*) AS n FROM publications WHERE categorie_id = ?');
+  const supprimer = base.prepare('DELETE FROM categories WHERE id = ?');
+  for (const c of anciennes) {
+    if (slugsUtiles.has(c.slug)) continue;
+    if ((compter.get(c.id) as { n: number }).n === 0) supprimer.run(c.id);
+  }
+}

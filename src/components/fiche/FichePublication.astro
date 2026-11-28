@@ -37,6 +37,7 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
     <ol>
       <li><a href="/">Accueil</a></li>
       <li><a href={rubrique.href}>{rubrique.nom}</a></li>
+      {p.rubrique_slug && <li><a href={`${rubrique.href}?categorie=${p.rubrique_slug}`}>{p.rubrique_nom}</a></li>}
       <li><a href={`${rubrique.href}?categorie=${p.categorie_slug}`}>{p.categorie_nom}</a></li>
       <li aria-current="page">{p.titre}</li>
     </ol>

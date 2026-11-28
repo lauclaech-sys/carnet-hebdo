@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import FormulairePublication from '../../components/publication/FormulairePublication.astro';
-import { listerCategories, listerVilles } from '../../lib/referentiel';
+import { arbreCategories, categoriesClassables, listerVilles } from '../../lib/referentiel';
 import { creerPublication } from '../../lib/publications';
 import { ajouterPhotos, MAX_PHOTOS, verifierFichier } from '../../lib/photos';
 import { lireFormulairePublication, valeursParDefaut } from '../../lib/validation';
@@ -9,7 +9,9 @@ import { fichiersEnvoyes, redirigerApresEnvoi } from '../../lib/reponses';
 
 // L'accès est réservé aux membres connectés (voir src/middleware.ts).
 const utilisateur = Astro.locals.utilisateur!;
-const categories = listerCategories();
+// Seules les sous-catégories (ou les rubriques sans sous-catégorie) acceptent des publications.
+const rubriques = arbreCategories();
+const categories = categoriesClassables();
 const villes = listerVilles();
 const typeDemande = Astro.url.searchParams.get('type') === 'bon_plan' ? 'bon_plan' : 'annonce';
 
@@ -46,7 +48,7 @@ if (Astro.request.method === 'POST') {
       <p>Remplissez le formulaire, vérifiez l’aperçu, puis publiez. C’est gratuit.</p>
     </header>
     <FormulairePublication
-      categories={categories}
+      rubriques={rubriques}
       villes={villes}
       valeurs={valeurs}
       erreurs={erreurs}

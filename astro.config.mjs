@@ -32,6 +32,8 @@ export default defineConfig({
       CARNET_DEMO: envField.string({ context: 'server', access: 'secret', optional: true }),
       // « 0 » pour publier directement sans validation par un administrateur.
       MODERATION_A_PRIORI: envField.string({ context: 'server', access: 'public', optional: true, default: '1' }),
+      // Code de vérification Google Search Console (méthode « Balise HTML »), facultatif.
+      GOOGLE_SITE_VERIFICATION: envField.string({ context: 'server', access: 'public', optional: true }),
     },
   },
 });

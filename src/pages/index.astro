@@ -5,15 +5,15 @@ import ModuleRecherche from '../components/accueil/ModuleRecherche.astro';
 import CartePublication from '../components/cards/CartePublication.astro';
 import Message from '../components/ui/Message.astro';
 import Icone from '../components/ui/Icone.astro';
-import { listerCategories, listerVilles, compterParCategorie } from '../lib/referentiel';
+import { arbreCategories, listerVilles, compterParRubrique } from '../lib/referentiel';
 import { dernieres } from '../lib/publications';
 import { idsFavoris } from '../lib/interactions';
 import { lireFlash } from '../lib/flash';
 
 const villes = listerVilles();
-const categoriesAnnonces = listerCategories('annonce');
-const categoriesBonsPlans = listerCategories('bon_plan');
-const compteurs = compterParCategorie('annonce');
+const categoriesAnnonces = arbreCategories('annonce');
+const categoriesBonsPlans = arbreCategories('bon_plan');
+const compteurs = compterParRubrique('annonce');
 const annonces = dernieres('annonce', 8);
 const bonsPlans = dernieres('bon_plan', 4);
 const favoris = idsFavoris(Astro.locals.utilisateur?.id);
@@ -62,7 +62,7 @@ const etapes = [
   <section class="section" aria-labelledby="titre-categories">
     <div class="conteneur">
       <div class="en-tete-section">
-        <h2 id="titre-categories">Catégories principales</h2>
+        <h2 id="titre-categories">Rubriques</h2>
         <a href="/annonces">Toutes les annonces</a>
       </div>
       <ul class="categories">
@@ -71,6 +71,7 @@ const etapes = [
             <li>
               <a href={`/annonces?categorie=${c.slug}`} class="categorie">
                 <span class="categorie__nom">{c.nom}</span>
+                <span class="categorie__detail">{c.description}</span>
                 <span class="categorie__compte">
                   {compteurs.get(c.id) ?? 0} annonce{(compteurs.get(c.id) ?? 0) > 1 ? 's' : ''}
                 </span>
@@ -221,6 +222,10 @@ const etapes = [
     font-family: var(--font-heading);
     font-weight: 600;
     color: var(--color-heading);
+  }
+  .categorie__detail {
+    font-size: var(--fs-small);
+    color: var(--color-texte);
   }
   .categorie__compte {
     font-size: var(--fs-small);

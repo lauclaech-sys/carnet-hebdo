@@ -4,7 +4,8 @@
  * description, prix, ville et quartier, photos avec aperçu et progression,
  * moyens de contact et date de fin pour un bon plan.
  */
-import type { Categorie, Photo, Ville } from '../../lib/types';
+import type { Photo, Rubrique, Ville } from '../../lib/types';
+import OptionsCategories from '../ui/OptionsCategories.astro';
 import { MAX_PHOTOS, urlPhoto } from '../../lib/photos';
 import { aujourdhui } from '../../utils/format';
 import Champ from '../ui/Champ.astro';
@@ -12,7 +13,7 @@ import ResumeErreurs from '../ui/ResumeErreurs.astro';
 import Icone from '../ui/Icone.astro';
 
 interface Props {
-  categories: Categorie[];
+  rubriques: Rubrique[];
   villes: Ville[];
   valeurs: Record<string, string>;
   erreurs: Record<string, string>;
@@ -20,7 +21,7 @@ interface Props {
   libelleBouton: string;
 }
 
-const { categories, villes, valeurs: v, erreurs, photos = [], libelleBouton } = Astro.props;
+const { rubriques, villes, valeurs: v, erreurs, photos = [], libelleBouton } = Astro.props;
 const type = v.type === 'bon_plan' ? 'bon_plan' : 'annonce';
 const placesPhotos = MAX_PHOTOS - photos.length;
 const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `${nom}-erreur` } : {});
@@ -71,14 +72,7 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
     <Champ id="categorie" libelle="Catégorie" obligatoire erreur={erreurs.categorie}>
       <select id="categorie" name="categorie" required {...err('categorie')} data-categories>
         <option value="">Choisir une catégorie</option>
-        {
-          categories.map((c) => (
-            <option value={c.id} selected={String(c.id) === v.categorie} data-usage={c.usage}>
-              {c.nom}
-              {c.usage === 'bon_plan' ? ' (bons plans)' : ''}
-            </option>
-          ))
-        }
+        <OptionsCategories rubriques={rubriques} mode="publication" valeur={v.categorie} />
       </select>
     </Champ>
 
@@ -223,6 +217,12 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
         o.hidden = !ok;
         o.disabled = !ok;
         if (!ok && o.selected) select.value = '';
+      });
+      // Masque les rubriques dont aucune sous-catégorie ne convient au type choisi.
+      select.querySelectorAll<HTMLOptGroupElement>('optgroup').forEach((g) => {
+        const vide = Array.from(g.querySelectorAll('option')).every((o) => o.disabled);
+        g.hidden = vide;
+        g.disabled = vide;
       });
       if (enseigne) enseigne.required = type === 'bon_plan';
     };

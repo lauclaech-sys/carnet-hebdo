@@ -22,6 +22,13 @@ export interface Categorie {
   usage: 'tous' | TypePublication;
   ordre: number;
   active: number;
+  /** Rubrique parente (null pour une rubrique). */
+  parent_id: number | null;
+}
+
+/** Rubrique et ses sous-catégories. */
+export interface Rubrique extends Categorie {
+  enfants: Categorie[];
 }
 
 export interface Utilisateur {
@@ -80,6 +87,9 @@ export interface Publication {
   // Jointures
   categorie_nom: string;
   categorie_slug: string;
+  /** Rubrique de la catégorie (null si la catégorie est elle-même une rubrique). */
+  rubrique_nom: string | null;
+  rubrique_slug: string | null;
   ville_nom: string;
   ville_slug: string;
   auteur_nom: string;

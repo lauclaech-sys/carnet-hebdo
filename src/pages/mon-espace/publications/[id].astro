@@ -2,7 +2,7 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import FormulairePublication from '../../../components/publication/FormulairePublication.astro';
 import BadgeStatut from '../../../components/ui/BadgeStatut.astro';
-import { listerCategories, listerVilles } from '../../../lib/referentiel';
+import { arbreCategories, categoriesClassables, listerVilles } from '../../../lib/referentiel';
 import { modifierPublication, parId, photosDe } from '../../../lib/publications';
 import { ajouterPhotos, MAX_PHOTOS, supprimerPhoto, verifierFichier } from '../../../lib/photos';
 import { lireFormulairePublication } from '../../../lib/validation';
@@ -14,7 +14,12 @@ const u = Astro.locals.utilisateur!;
 const p = parId(Number(Astro.params.id));
 if (!p || (p.utilisateur_id !== u.id && u.role !== 'admin')) return new Response(null, { status: 404 });
 
-const categories = listerCategories(undefined, true).filter((c) => c.active || c.id === p.categorie_id);
+// On garde la catégorie actuelle même si elle a été désactivée depuis.
+const garder = (c: { active: number; id: number }) => !!c.active || c.id === p.categorie_id;
+const rubriques = arbreCategories(undefined, true)
+  .map((r) => ({ ...r, enfants: r.enfants.filter(garder) }))
+  .filter((r) => r.enfants.length > 0 || garder(r));
+const categories = categoriesClassables(undefined, true).filter(garder);
 const villes = listerVilles(true).filter((v) => v.active || v.id === p.ville_id);
 let photos = photosDe(p.id);
 let erreurs: Record<string, string> = {};
@@ -85,7 +90,7 @@ if (Astro.request.method === 'POST') {
       }
     </header>
     <FormulairePublication
-      categories={categories}
+      rubriques={rubriques}
       villes={villes}
       valeurs={valeurs}
       erreurs={erreurs}

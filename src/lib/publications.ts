@@ -6,7 +6,7 @@ import { supprimerFichiersPhoto } from './photos';
 /** Requête de base : publication + libellés de catégorie, ville, auteur et photo principale. */
 const SELECT = `
   SELECT p.*,
-    c.nom AS categorie_nom, c.slug AS categorie_slug,
+    c.nom AS categorie_nom, c.slug AS categorie_slug, cp.nom AS rubrique_nom, cp.slug AS rubrique_slug,
     v.nom AS ville_nom, v.slug AS ville_slug,
     u.nom_affiche AS auteur_nom, u.type_compte AS auteur_type, u.cree_le AS auteur_depuis,
     (SELECT ph.fichier FROM photos ph WHERE ph.publication_id = p.id ORDER BY ph.ordre, ph.id LIMIT 1) AS photo_fichier,
@@ -14,6 +14,7 @@ const SELECT = `
             AND m.fin > datetime('now')) AS sponsorise
   FROM publications p
   JOIN categories c ON c.id = p.categorie_id
+  LEFT JOIN categories cp ON cp.id = c.parent_id
   JOIN villes v ON v.id = p.ville_id
   JOIN utilisateurs u ON u.id = p.utilisateur_id`;
 
@@ -63,7 +64,8 @@ export function rechercher(f: Filtres): Resultats {
     });
   }
   if (f.categorie) {
-    where.push('c.slug = :categorie');
+    // Une rubrique inclut toutes ses sous-catégories.
+    where.push('(c.slug = :categorie OR cp.slug = :categorie)');
     params.categorie = f.categorie;
   }
   if (f.ville) {
@@ -92,6 +94,7 @@ export function rechercher(f: Filtres): Resultats {
     db()
       .prepare(
         `SELECT COUNT(*) AS n FROM publications p JOIN categories c ON c.id = p.categorie_id
+         LEFT JOIN categories cp ON cp.id = c.parent_id
          JOIN villes v ON v.id = p.ville_id JOIN utilisateurs u ON u.id = p.utilisateur_id WHERE ${clause}`,
       )
       .get(params) as { n: number }
@@ -112,6 +115,14 @@ export function dernieres(type: TypePublication, limite = 8): Publication[] {
     .prepare(`${SELECT} WHERE ${VISIBLE} AND p.type = :type AND ${NON_EXPIREE}
               ORDER BY sponsorise DESC, p.publie_le DESC LIMIT :limite`)
     .all({ type, limite, aujourdhui: aujourdhui() }) as unknown as Publication[];
+}
+
+/** Annonces et bons plans publiés ces derniers jours (page « Nouveautés »). */
+export function nouveautes(jours = 7, limite = 48): Publication[] {
+  return db()
+    .prepare(`${SELECT} WHERE ${VISIBLE} AND ${NON_EXPIREE} AND p.publie_le >= datetime('now', :depuis)
+              ORDER BY p.publie_le DESC LIMIT :limite`)
+    .all({ depuis: `-${jours} days`, limite, aujourdhui: aujourdhui() }) as unknown as Publication[];
 }
 
 export function parSlug(slug: string): Publication | undefined {

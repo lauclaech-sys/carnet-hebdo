@@ -4,18 +4,19 @@
  * Sans JavaScript, les deux formulaires s'affichent l'un sous l'autre.
  * D'autres onglets (services futurs) peuvent être ajoutés au tableau ONGLETS.
  */
-import type { Categorie, TypePublication, Ville } from '../../lib/types';
+import type { Rubrique, TypePublication, Ville } from '../../lib/types';
+import OptionsCategories from '../ui/OptionsCategories.astro';
 import Icone from '../ui/Icone.astro';
 
 interface Props {
   villes: Ville[];
-  categoriesAnnonces: Categorie[];
-  categoriesBonsPlans: Categorie[];
+  categoriesAnnonces: Rubrique[];
+  categoriesBonsPlans: Rubrique[];
 }
 
 const { villes, categoriesAnnonces, categoriesBonsPlans } = Astro.props;
 
-const ONGLETS: Array<{ id: TypePublication; libelle: string; action: string; categories: Categorie[]; bouton: string }> = [
+const ONGLETS: Array<{ id: TypePublication; libelle: string; action: string; categories: Rubrique[]; bouton: string }> = [
   { id: 'annonce', libelle: 'Annonces', action: '/annonces', categories: categoriesAnnonces, bouton: 'Rechercher' },
   { id: 'bon_plan', libelle: 'Bons plans', action: '/bons-plans', categories: categoriesBonsPlans, bouton: 'Rechercher' },
 ];
@@ -66,9 +67,7 @@ const ONGLETS: Array<{ id: TypePublication; libelle: string; action: string; cat
               <label for={`categorie-${o.id}`}>Catégorie</label>
               <select id={`categorie-${o.id}`} name="categorie">
                 <option value="">Toutes les catégories</option>
-                {o.categories.map((c) => (
-                  <option value={c.slug}>{c.nom}</option>
-                ))}
+                <OptionsCategories rubriques={o.categories} mode="filtre" />
               </select>
             </div>
             <div class="champ">

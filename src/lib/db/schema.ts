@@ -4,9 +4,14 @@
  * Chaque migration est appliquée une seule fois, dans l'ordre, et la version
  * courante est mémorisée dans `PRAGMA user_version`. Pour faire évoluer la base,
  * AJOUTER une nouvelle migration à la fin du tableau (ne jamais modifier une
- * migration déjà déployée).
+ * migration déjà déployée). Une migration est soit du SQL, soit une fonction.
  */
-export const MIGRATIONS: string[] = [
+import type { DatabaseSync } from 'node:sqlite';
+import { appliquerArborescence } from './arborescence';
+
+export type Migration = string | ((base: DatabaseSync) => void);
+
+export const MIGRATIONS: Migration[] = [
   /* ------------------------------------------------------------------ */
   /* 1 — Socle : utilisateurs, référentiels, publications                */
   /* ------------------------------------------------------------------ */
@@ -200,4 +205,15 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_mises_en_avant_actives ON mises_en_avant(publication_id, statut, fin);
   `,
+
+  /* ------------------------------------------------------------------ */
+  /* 3 — Rubriques et sous-catégories (catégories à deux niveaux)        */
+  /* ------------------------------------------------------------------ */
+  (base) => {
+    base.exec(`
+      ALTER TABLE categories ADD COLUMN parent_id INTEGER REFERENCES categories(id) ON DELETE SET NULL;
+      CREATE INDEX idx_categories_parent ON categories(parent_id, ordre);
+    `);
+    appliquerArborescence(base);
+  },
 ];
