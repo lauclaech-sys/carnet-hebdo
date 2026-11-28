@@ -4,7 +4,7 @@
  * icône dans le pied de page, mais sans lien (« bientôt disponible »).
  */
 export const PAGES_RESEAUX = {
-  facebook: '', // ex. https://www.facebook.com/carnethebdo
+  facebook: 'https://www.facebook.com/carnethebdo',
   instagram: '', // ex. https://www.instagram.com/carnethebdo
   tiktok: '', // ex. https://www.tiktok.com/@carnethebdo
   linkedin: '', // ex. https://www.linkedin.com/company/carnethebdo
