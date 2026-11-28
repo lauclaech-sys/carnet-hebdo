@@ -1,0 +1,346 @@
+---
+/**
+ * Transforme chaque <select data-select-recherche> en liste déroulante avec un champ
+ * de recherche en haut : on tape les premières lettres pour filtrer au lieu de défiler.
+ *
+ * - Amélioration progressive : sans JavaScript, le <select> natif reste utilisé.
+ * - Le <select> d'origine est conservé (masqué) : c'est lui qui est envoyé avec le
+ *   formulaire, et il reçoit un événement « change » à chaque choix.
+ * - Les options désactivées ou masquées (ex. selon le type annonce / bon plan) sont ignorées.
+ * - Recherche sans accents ni majuscules ; taper le nom d'une rubrique affiche toutes
+ *   ses sous-catégories.
+ * - Clavier : flèches, Entrée, Échap, Origine/Fin ; motif ARIA « combobox + listbox ».
+ * À inclure une seule fois par page (BaseLayout).
+ */
+---
+
+<script>
+  const normaliser = (t: string) =>
+    t
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .trim();
+
+  let compteur = 0;
+
+  function ameliorer(select: HTMLSelectElement) {
+    if (select.dataset.ameliore) return;
+    select.dataset.ameliore = '1';
+    const n = ++compteur;
+    const idOrigine = select.id || `select-recherche-${n}`;
+    const libelleRecherche = select.dataset.selectRecherche || 'Rechercher';
+
+    // Le libellé <label for> pointe désormais vers le bouton.
+    select.id = `${idOrigine}-source`;
+    select.classList.add('visuellement-cache');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+
+    const zone = document.createElement('div');
+    zone.className = 'sr-zone';
+
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.id = idOrigine;
+    bouton.className = 'sr-bouton';
+    bouton.setAttribute('aria-haspopup', 'listbox');
+    bouton.setAttribute('aria-expanded', 'false');
+    for (const attr of ['aria-describedby', 'aria-invalid', 'aria-required']) {
+      const v = select.getAttribute(attr);
+      if (v) bouton.setAttribute(attr, v);
+    }
+    if (select.required) bouton.setAttribute('aria-required', 'true');
+    const texteBouton = document.createElement('span');
+    texteBouton.className = 'sr-bouton__texte';
+    bouton.append(texteBouton);
+
+    const panneau = document.createElement('div');
+    panneau.className = 'sr-panneau';
+    panneau.hidden = true;
+
+    const champ = document.createElement('input');
+    champ.type = 'search';
+    champ.className = 'sr-champ';
+    champ.placeholder = `${libelleRecherche}…`;
+    champ.autocomplete = 'off';
+    champ.setAttribute('role', 'combobox');
+    champ.setAttribute('aria-label', libelleRecherche);
+    champ.setAttribute('aria-autocomplete', 'list');
+    champ.setAttribute('aria-expanded', 'true');
+    champ.setAttribute('aria-controls', `${idOrigine}-liste`);
+
+    const liste = document.createElement('ul');
+    liste.id = `${idOrigine}-liste`;
+    liste.className = 'sr-liste';
+    liste.setAttribute('role', 'listbox');
+    const labelEl = document.querySelector<HTMLLabelElement>(`label[for="${idOrigine}"]`);
+    if (labelEl) liste.setAttribute('aria-label', labelEl.textContent?.trim() ?? '');
+
+    const vide = document.createElement('p');
+    vide.className = 'sr-vide';
+    vide.textContent = 'Aucune catégorie ne correspond.';
+    vide.hidden = true;
+
+    const statut = document.createElement('p');
+    statut.className = 'visuellement-cache';
+    statut.setAttribute('aria-live', 'polite');
+
+    panneau.append(champ, liste, vide, statut);
+    select.after(zone);
+    zone.append(select, bouton, panneau);
+
+    let elements: HTMLLIElement[] = [];
+    let actif = -1;
+
+    const majBouton = () => {
+      const opt = select.selectedOptions[0];
+      texteBouton.textContent = opt?.textContent?.trim() || '—';
+    };
+
+    const construire = () => {
+      liste.replaceChildren();
+      elements = [];
+      const q = normaliser(champ.value);
+      let index = 0;
+      const ajouterOption = (o: HTMLOptionElement, enfant: boolean) => {
+        const li = document.createElement('li');
+        li.id = `${idOrigine}-opt-${index++}`;
+        li.setAttribute('role', 'option');
+        li.className = enfant ? 'sr-option sr-option--enfant' : 'sr-option';
+        li.dataset.valeur = o.value;
+        li.textContent = o.textContent?.trim() ?? '';
+        li.setAttribute('aria-selected', String(o.value === select.value));
+        li.addEventListener('mousedown', (e) => e.preventDefault());
+        li.addEventListener('click', () => choisir(o.value));
+        elements.push(li);
+        return li;
+      };
+      const visible = (o: HTMLOptionElement) => !o.disabled && !o.hidden;
+
+      for (const enfant of Array.from(select.children)) {
+        if (enfant instanceof HTMLOptGroupElement) {
+          if (enfant.hidden || enfant.disabled) continue;
+          const nomGroupe = enfant.label;
+          const groupeCorrespond = q !== '' && normaliser(nomGroupe).includes(q);
+          const options = Array.from(enfant.querySelectorAll('option')).filter(
+            (o) => visible(o) && (q === '' || groupeCorrespond || normaliser(o.textContent ?? '').includes(q)),
+          );
+          if (!options.length) continue;
+          const groupe = document.createElement('li');
+          groupe.setAttribute('role', 'presentation');
+          const titre = document.createElement('div');
+          titre.className = 'sr-groupe';
+          titre.id = `${idOrigine}-g-${index}`;
+          titre.textContent = nomGroupe;
+          const sous = document.createElement('ul');
+          sous.setAttribute('role', 'group');
+          sous.setAttribute('aria-labelledby', titre.id);
+          options.forEach((o) => sous.append(ajouterOption(o, true)));
+          groupe.append(titre, sous);
+          liste.append(groupe);
+        } else if (enfant instanceof HTMLOptionElement && visible(enfant)) {
+          if (q === '' || normaliser(enfant.textContent ?? '').includes(q)) liste.append(ajouterOption(enfant, false));
+        }
+      }
+      vide.hidden = elements.length > 0;
+      statut.textContent = q ? `${elements.length} résultat${elements.length > 1 ? 's' : ''}` : '';
+      const courant = elements.findIndex((li) => li.dataset.valeur === select.value);
+      activer(q ? (elements.length ? 0 : -1) : courant, !q);
+    };
+
+    const activer = (i: number, defiler = true) => {
+      elements[actif]?.classList.remove('sr-option--active');
+      actif = i;
+      const li = elements[i];
+      if (li) {
+        li.classList.add('sr-option--active');
+        champ.setAttribute('aria-activedescendant', li.id);
+        if (defiler) li.scrollIntoView({ block: 'nearest' });
+      } else {
+        champ.removeAttribute('aria-activedescendant');
+      }
+    };
+
+    const ouvrir = (texte = '') => {
+      if (!panneau.hidden) return;
+      panneau.hidden = false;
+      bouton.setAttribute('aria-expanded', 'true');
+      champ.value = texte;
+      construire();
+      champ.focus();
+    };
+
+    const fermer = (rendreFocus = true) => {
+      if (panneau.hidden) return;
+      panneau.hidden = true;
+      bouton.setAttribute('aria-expanded', 'false');
+      if (rendreFocus) bouton.focus();
+    };
+
+    const choisir = (valeur: string) => {
+      if (select.value !== valeur) {
+        select.value = valeur;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      majBouton();
+      fermer();
+    };
+
+    bouton.addEventListener('click', () => (panneau.hidden ? ouvrir() : fermer()));
+    bouton.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        ouvrir();
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== ' ') {
+        // Taper directement une lettre sur le bouton ouvre la recherche avec cette lettre.
+        e.preventDefault();
+        ouvrir(e.key);
+      }
+    });
+
+    champ.addEventListener('input', () => construire());
+    champ.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activer(Math.min(actif + 1, elements.length - 1));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activer(Math.max(actif - 1, 0));
+      } else if (e.key === 'Home' && e.ctrlKey) {
+        e.preventDefault();
+        activer(0);
+      } else if (e.key === 'End' && e.ctrlKey) {
+        e.preventDefault();
+        activer(elements.length - 1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const li = elements[actif];
+        if (li) choisir(li.dataset.valeur ?? '');
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        fermer();
+      } else if (e.key === 'Tab') {
+        fermer(false);
+      }
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (!zone.contains(e.target as Node)) fermer(false);
+    });
+
+    // Valeur changée par un autre script (ex. type annonce / bon plan) : on met le bouton à jour.
+    select.addEventListener('change', majBouton);
+    majBouton();
+  }
+
+  document.querySelectorAll<HTMLSelectElement>('select[data-select-recherche]').forEach(ameliorer);
+</script>
+
+<style is:global>
+  .sr-zone {
+    position: relative;
+  }
+  .sr-bouton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    width: 100%;
+    min-height: var(--hauteur-controle);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-texte-secondaire);
+    border-radius: var(--radius-button);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .sr-bouton[aria-invalid='true'] {
+    border-color: var(--color-erreur);
+    border-width: 2px;
+  }
+  .sr-bouton__texte {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Petite flèche, comme une liste déroulante classique */
+  .sr-bouton::after {
+    content: '';
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translate(-2px, -2px);
+  }
+  .sr-bouton[aria-expanded='true']::after {
+    transform: rotate(-135deg) translate(-2px, -2px);
+  }
+  .sr-panneau {
+    position: absolute;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    min-width: min(320px, 90vw);
+    padding: var(--space-1);
+    background: var(--color-surface);
+    border: 1px solid var(--color-texte-secondaire);
+    border-radius: var(--radius-button);
+    box-shadow: var(--shadow-card-hover);
+  }
+  .sr-panneau[hidden] {
+    display: none;
+  }
+  .sr-champ {
+    width: 100%;
+    margin-bottom: var(--space-1);
+  }
+  .sr-liste,
+  .sr-liste ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .sr-liste {
+    max-height: min(320px, 45vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .sr-groupe {
+    padding: var(--space-1) var(--space-1) 4px;
+    font-size: var(--fs-small);
+    font-weight: 700;
+    color: var(--color-heading);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .sr-option {
+    padding: 10px var(--space-1);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .sr-option--enfant {
+    padding-left: var(--space-3);
+  }
+  .sr-option:hover {
+    background: var(--color-fond);
+  }
+  .sr-option--active {
+    background: var(--color-jaune-pale);
+    outline: 2px solid var(--color-jaune-soutenu);
+    outline-offset: -2px;
+  }
+  .sr-option[aria-selected='true'] {
+    font-weight: 700;
+  }
+  .sr-vide {
+    margin: 0;
+    padding: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+</style>

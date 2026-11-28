@@ -65,7 +65,7 @@ const ONGLETS: Array<{ id: TypePublication; libelle: string; action: string; cat
           <div class="recherche__ligne">
             <div class="champ">
               <label for={`categorie-${o.id}`}>Catégorie</label>
-              <select id={`categorie-${o.id}`} name="categorie">
+              <select id={`categorie-${o.id}`} name="categorie" data-select-recherche="Rechercher une catégorie">
                 <option value="">Toutes les catégories</option>
                 <OptionsCategories rubriques={o.categories} mode="filtre" />
               </select>

@@ -73,7 +73,7 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
     <h2 id="bloc-description" class="bloc__titre"><span class="bloc__num" aria-hidden="true">2</span> Description</h2>
 
     <Champ id="categorie" libelle="Catégorie" obligatoire erreur={erreurs.categorie}>
-      <select id="categorie" name="categorie" required {...err('categorie')} data-categories>
+      <select id="categorie" name="categorie" required {...err('categorie')} data-categories data-select-recherche="Rechercher une catégorie">
         <option value="">Choisir une catégorie</option>
         <OptionsCategories rubriques={rubriques} mode="publication" valeur={v.categorie} />
       </select>
@@ -254,7 +254,11 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
         const ok = o.dataset.usage === 'tous' || o.dataset.usage === type;
         o.hidden = !ok;
         o.disabled = !ok;
-        if (!ok && o.selected) select.value = '';
+        if (!ok && o.selected) {
+          select.value = '';
+          // Met à jour la liste avec recherche qui affiche la catégorie choisie.
+          select.dispatchEvent(new Event('change'));
+        }
       });
       // Masque les rubriques dont aucune sous-catégorie ne convient au type choisi.
       select.querySelectorAll<HTMLOptGroupElement>('optgroup').forEach((g) => {

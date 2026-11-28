@@ -10,6 +10,7 @@ import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
 import Message from '../components/ui/Message.astro';
 import BandeauCookies from '../components/layout/BandeauCookies.astro';
+import SelectRecherche from '../components/ui/SelectRecherche.astro';
 import { lireFlash } from '../lib/flash';
 import { GOOGLE_SITE_VERIFICATION } from 'astro:env/server';
 
@@ -91,5 +92,6 @@ const imageAbsolue = new URL(image, Astro.site ?? Astro.url).href;
     </main>
     <Footer />
     <BandeauCookies />
+    <SelectRecherche />
   </body>
 </html>

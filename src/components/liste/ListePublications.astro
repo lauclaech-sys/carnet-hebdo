@@ -77,7 +77,7 @@ const action = Astro.url.pathname;
       </div>
       <div class="champ">
         <label for="f-categorie">Catégorie</label>
-        <select id="f-categorie" name="categorie">
+        <select id="f-categorie" name="categorie" data-select-recherche="Rechercher une catégorie">
           <option value="">Toutes les catégories</option>
           <OptionsCategories rubriques={rubriques} mode="filtre" valeur={filtres.categorie} />
         </select>
