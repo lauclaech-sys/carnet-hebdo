@@ -12,6 +12,7 @@ import BoutonFavori from '../ui/BoutonFavori.astro';
 import CartePublication from '../cards/CartePublication.astro';
 import Message from '../ui/Message.astro';
 import Icone from '../ui/Icone.astro';
+import PartageAnnonce from './PartageAnnonce.astro';
 
 interface Props {
   publication: Publication;
@@ -238,6 +239,18 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
           </details>
         )}
       </div>
+
+      {
+        p.statut === 'publiee' && (
+          <div class="encadre">
+            <PartageAnnonce
+              url={new URL(urlPublication(p), Astro.site ?? Astro.url).href}
+              titre={p.titre}
+              resume={[bonPlan ? p.avantage : null, p.prix !== null ? formatPrix(p.prix) : null, p.ville_nom].filter(Boolean).join(' · ')}
+            />
+          </div>
+        )
+      }
 
       <div class="encadre encadre--conseils">
         <h2 class="encadre__titre">Conseils de sécurité</h2>

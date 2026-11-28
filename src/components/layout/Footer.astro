@@ -1,5 +1,9 @@
 ---
+import IconeReseau from '../ui/IconeReseau.astro';
+import { NOMS_RESEAUX, pagesReseaux } from '../../data/reseaux';
+
 const annee = new Date().getFullYear();
+const reseaux = pagesReseaux();
 ---
 
 <footer class="pied">
@@ -7,6 +11,25 @@ const annee = new Date().getFullYear();
     <div>
       <p class="pied__nom">Carnet Hebdo</p>
       <p class="pied__slogan">Le journal d’annonces et de bons plans au Congo-Brazzaville.</p>
+      {
+        reseaux.length > 0 && (
+          <div class="pied__reseaux">
+            <h2 class="pied__titre">Suivez-nous</h2>
+            <ul>
+              {reseaux.map(({ reseau, url }) => (
+                <li>
+                  <a href={url} class={`pied__reseau pied__reseau--${reseau}`} target="_blank" rel="noopener me">
+                    <IconeReseau nom={reseau} taille={22} />
+                    <span class="visuellement-cache">
+                      Carnet Hebdo sur {NOMS_RESEAUX[reseau]} (nouvel onglet)
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
     </div>
     <nav aria-label="Rubriques">
       <h2 class="pied__titre">Rubriques</h2>
@@ -71,6 +94,27 @@ const annee = new Date().getFullYear();
     font-size: var(--fs-h3);
     color: var(--color-jaune);
     margin-bottom: var(--space-1);
+  }
+  .pied__reseaux {
+    margin-top: var(--space-3);
+  }
+  .pied__reseaux ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .pied .pied__reseau {
+    display: grid;
+    place-items: center;
+    width: var(--hauteur-controle);
+    height: var(--hauteur-controle);
+    border-radius: 50%;
+    background: var(--color-blanc);
+    color: var(--color-noir);
+  }
+  .pied .pied__reseau:hover {
+    color: var(--color-noir);
+    background: var(--color-jaune);
   }
   .pied__slogan {
     margin: 0;

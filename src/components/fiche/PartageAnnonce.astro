@@ -1,0 +1,165 @@
+---
+/**
+ * Partage d'une annonce ou d'un bon plan : WhatsApp, Facebook, LinkedIn,
+ * menu de partage du téléphone (Instagram, TikTok, SMS…) et copie du lien.
+ *
+ * Instagram et TikTok ne proposent pas de lien de partage pour les sites web :
+ * on passe par le menu de partage natif (navigator.share), disponible surtout sur mobile.
+ * L'aperçu (titre, image) affiché par les réseaux vient des balises Open Graph de la fiche.
+ */
+import IconeReseau from '../ui/IconeReseau.astro';
+import Icone from '../ui/Icone.astro';
+
+interface Props {
+  /** Adresse absolue de la fiche. */
+  url: string;
+  titre: string;
+  /** Résumé court (prix, ville…) ajouté au message. */
+  resume?: string;
+}
+
+const { url, titre, resume } = Astro.props;
+const message = [titre, resume].filter(Boolean).join(' — ');
+const e = encodeURIComponent;
+
+const liens = [
+  {
+    reseau: 'whatsapp' as const,
+    libelle: 'WhatsApp',
+    href: `https://wa.me/?text=${e(`${message}\n${url}`)}`,
+  },
+  {
+    reseau: 'facebook' as const,
+    libelle: 'Facebook',
+    href: `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`,
+  },
+  {
+    reseau: 'linkedin' as const,
+    libelle: 'LinkedIn',
+    href: `https://www.linkedin.com/sharing/share-offsite/?url=${e(url)}`,
+  },
+];
+---
+
+<section class="partage" aria-labelledby="titre-partage" data-partage data-url={url} data-titre={titre} data-texte={message}>
+  <h2 id="titre-partage" class="partage__titre">Partager</h2>
+  <ul class="partage__liste">
+    {
+      liens.map((l) => (
+        <li>
+          <a href={l.href} class={`partage__bouton partage__bouton--${l.reseau}`} target="_blank" rel="noopener nofollow">
+            <IconeReseau nom={l.reseau} taille={22} />
+            <span class="visuellement-cache">Partager sur {l.libelle} (nouvel onglet)</span>
+          </a>
+        </li>
+      ))
+    }
+    <li hidden data-partage-natif>
+      <button type="button" class="partage__bouton" aria-label="Partager via une autre application (Instagram, TikTok, SMS…)">
+        <Icone nom="partager" taille={22} />
+      </button>
+    </li>
+    <li hidden data-partage-copier>
+      <button type="button" class="partage__bouton" aria-label="Copier le lien de l’annonce">
+        <Icone nom="copier" taille={22} />
+      </button>
+    </li>
+  </ul>
+  <p class="partage__aide" hidden data-partage-aide-natif>
+    Instagram, TikTok, SMS : touchez <Icone nom="partager" taille={16} /> puis choisissez l’application.
+  </p>
+  <p class="partage__statut" aria-live="polite" data-partage-statut></p>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-partage]').forEach((bloc) => {
+    const url = bloc.dataset.url ?? location.href;
+    const statut = bloc.querySelector<HTMLElement>('[data-partage-statut]')!;
+    const natif = bloc.querySelector<HTMLElement>('[data-partage-natif]')!;
+    const copier = bloc.querySelector<HTMLElement>('[data-partage-copier]')!;
+
+    // Menu de partage du téléphone (permet Instagram, TikTok, SMS, e-mail…)
+    if (typeof navigator.share === 'function') {
+      natif.hidden = false;
+      bloc.querySelector<HTMLElement>('[data-partage-aide-natif]')!.hidden = false;
+      natif.querySelector('button')!.addEventListener('click', async () => {
+        try {
+          await navigator.share({ title: bloc.dataset.titre, text: bloc.dataset.texte, url });
+        } catch {
+          /* partage annulé */
+        }
+      });
+    }
+
+    // Copie du lien (pour le coller dans une story, une bio, un message…)
+    if (navigator.clipboard) {
+      copier.hidden = false;
+      copier.querySelector('button')!.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          statut.textContent = 'Lien copié. Vous pouvez le coller où vous voulez.';
+        } catch {
+          statut.textContent = `Copie impossible. Lien de l’annonce : ${url}`;
+        }
+      });
+    }
+  });
+</script>
+
+<style>
+  .partage__titre {
+    font-size: var(--fs-h3);
+  }
+  .partage__liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .partage__liste li[hidden] {
+    display: none;
+  }
+  .partage__bouton {
+    display: grid;
+    place-items: center;
+    width: var(--hauteur-controle);
+    height: var(--hauteur-controle);
+    padding: 0;
+    border: 1px solid var(--color-bordure);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-noir);
+    cursor: pointer;
+  }
+  .partage__bouton:hover {
+    border-color: var(--color-noir);
+  }
+  .partage__bouton--whatsapp {
+    color: var(--color-whatsapp);
+  }
+  .partage__bouton--facebook {
+    color: var(--color-facebook);
+  }
+  .partage__bouton--linkedin {
+    color: var(--color-linkedin);
+  }
+  .partage__aide {
+    margin: var(--space-1) 0 0;
+    font-size: var(--fs-small);
+    color: var(--color-text-muted);
+  }
+  .partage__aide :global(svg) {
+    display: inline;
+    vertical-align: -3px;
+  }
+  .partage__statut {
+    margin: var(--space-1) 0 0;
+    font-size: var(--fs-small);
+    color: var(--color-succes);
+  }
+  .partage__statut:empty {
+    display: none;
+  }
+</style>

@@ -35,6 +35,9 @@
   --color-google: #4285f4;
   --color-facebook: #0866ff;
   --color-tiktok: #000000;
+  --color-whatsapp: #25d366;
+  --color-instagram: #ff0069;
+  --color-linkedin: #0a66c2;
 
   /* Couleurs par rubrique */
   --color-annonces: var(--color-noir);

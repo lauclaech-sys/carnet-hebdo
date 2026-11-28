@@ -1,0 +1,27 @@
+---
+/** Logo d'un réseau social, dans la couleur du texte (currentColor). Décoratif : aria-hidden. */
+import { LOGOS } from '../../data/logos';
+
+export type Reseau = 'facebook' | 'instagram' | 'tiktok' | 'linkedin' | 'whatsapp' | 'google';
+
+interface Props {
+  nom: Reseau;
+  taille?: number;
+}
+const { nom, taille = 20 } = Astro.props;
+---
+
+<svg viewBox="0 0 24 24" width={taille} height={taille} aria-hidden="true" focusable="false">
+  {
+    nom === 'linkedin' ? (
+      <>
+        <rect x="1" y="1" width="22" height="22" rx="4" fill="currentColor" />
+        <text x="12" y="17.5" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="14" fill="var(--color-blanc)">
+          in
+        </text>
+      </>
+    ) : (
+      <path d={LOGOS[nom]} fill="currentColor" />
+    )
+  }
+</svg>
