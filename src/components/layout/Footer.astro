@@ -23,7 +23,7 @@ const reseaux = pagesReseaux();
                     <span class="visuellement-cache">Carnet Hebdo sur {NOMS_RESEAUX[reseau]} (nouvel onglet)</span>
                   </a>
                 ) : (
-                  <span class="pied__reseau pied__reseau--bientot" title={`Page ${NOMS_RESEAUX[reseau]} bientôt disponible`}>
+                  <span class={`pied__reseau pied__reseau--${reseau} pied__reseau--bientot`} title={`Page ${NOMS_RESEAUX[reseau]} bientôt disponible`}>
                     <IconeReseau nom={reseau} taille={22} />
                     <span class="visuellement-cache">Page {NOMS_RESEAUX[reseau]} bientôt disponible</span>
                   </span>
@@ -116,8 +116,20 @@ const reseaux = pagesReseaux();
     color: var(--color-noir);
   }
   .pied a.pied__reseau:hover {
-    color: var(--color-noir);
     background: var(--color-jaune);
+  }
+  /* Chaque logo dans la couleur de son réseau, sur la pastille blanche */
+  .pied .pied__reseau--facebook {
+    color: var(--color-facebook);
+  }
+  .pied .pied__reseau--instagram {
+    color: var(--color-instagram);
+  }
+  .pied .pied__reseau--linkedin {
+    color: var(--color-linkedin);
+  }
+  .pied .pied__reseau--tiktok {
+    color: var(--color-tiktok);
   }
   /* Page pas encore créée : icône visible mais non cliquable. */
   .pied .pied__reseau--bientot {
@@ -137,13 +149,14 @@ const reseaux = pagesReseaux();
     margin: 0;
     padding: 0;
   }
-  .pied li a {
+  /* Liens texte du pied de page (les icônes des réseaux ont leur propre style). */
+  .pied li a:not(.pied__reseau) {
     display: inline-flex;
     align-items: center;
     min-height: 40px;
     color: var(--color-blanc);
   }
-  .pied li a:hover {
+  .pied li a:not(.pied__reseau):hover {
     color: var(--color-jaune);
   }
   .pied__bas {
