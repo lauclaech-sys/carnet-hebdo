@@ -69,7 +69,7 @@ if (Astro.request.method === 'POST') {
         aide="Vous l’utiliserez pour vous connecter." erreur={erreurs.identifiant} />
 
       <Champ id="ville" libelle="Ville" obligatoire erreur={erreurs.ville}>
-        <select id="ville" name="ville" required aria-invalid={erreurs.ville ? 'true' : undefined} aria-describedby={erreurs.ville ? 'ville-erreur' : undefined}>
+        <select id="ville" name="ville" required data-select-recherche="Rechercher une ville" aria-invalid={erreurs.ville ? 'true' : undefined} aria-describedby={erreurs.ville ? 'ville-erreur' : undefined}>
           <option value="">Choisir votre ville</option>
           {villes.map((x) => <option value={x.id} selected={String(x.id) === v.ville}>{x.nom}</option>)}
         </select>

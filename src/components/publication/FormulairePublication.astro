@@ -119,7 +119,7 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
     <h2 id="bloc-lieu" class="bloc__titre"><span class="bloc__num" aria-hidden="true">3</span> Localisation</h2>
     <div class="grille-2">
       <Champ id="ville" libelle="Ville" obligatoire erreur={erreurs.ville}>
-        <select id="ville" name="ville" required {...err('ville')}>
+        <select id="ville" name="ville" required {...err('ville')} data-select-recherche="Rechercher une ville">
           <option value="">Choisir une ville</option>
           {villes.map((x) => <option value={x.id} selected={String(x.id) === v.ville}>{x.nom}</option>)}
         </select>

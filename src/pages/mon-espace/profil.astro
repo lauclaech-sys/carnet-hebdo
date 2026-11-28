@@ -95,7 +95,7 @@ const disponibles = fournisseursActifs();
         <Champ id="telephone" libelle="Téléphone" type="tel" valeur={v.telephone} autocomplete="tel" erreur={erreurs.telephone} />
         <Champ id="whatsapp" libelle="WhatsApp" type="tel" valeur={v.whatsapp} erreur={erreurs.whatsapp} />
         <Champ id="ville" libelle="Ville" obligatoire erreur={erreurs.ville}>
-          <select id="ville" name="ville" required>
+          <select id="ville" name="ville" required data-select-recherche="Rechercher une ville">
             {villes.map((x) => <option value={x.id} selected={String(x.id) === v.ville}>{x.nom}</option>)}
           </select>
         </Champ>

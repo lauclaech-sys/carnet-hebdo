@@ -84,7 +84,7 @@ const action = Astro.url.pathname;
       </div>
       <div class="champ">
         <label for="f-ville">Ville</label>
-        <select id="f-ville" name="ville">
+        <select id="f-ville" name="ville" data-select-recherche="Rechercher une ville">
           <option value="">Tout le Congo</option>
           {villes.map((v) => <option value={v.slug} selected={v.slug === filtres.ville}>{v.nom}</option>)}
         </select>

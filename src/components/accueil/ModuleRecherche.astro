@@ -72,7 +72,7 @@ const ONGLETS: Array<{ id: TypePublication; libelle: string; action: string; cat
             </div>
             <div class="champ">
               <label for={`ville-${o.id}`}>Ville</label>
-              <select id={`ville-${o.id}`} name="ville" data-select-ville>
+              <select id={`ville-${o.id}`} name="ville" data-select-ville data-select-recherche="Rechercher une ville">
                 <option value="">Tout le Congo</option>
                 {villes.map((v) => (
                   <option value={v.slug}>{v.nom}</option>
@@ -141,7 +141,11 @@ const ONGLETS: Array<{ id: TypePublication; libelle: string; action: string; cat
       reperes.forEach((r) => r.setAttribute('aria-pressed', String(r.dataset.ville === valeur)));
     }
     const choisirVille = (slug: string) => {
-      selects.forEach((s) => (s.value = slug));
+      selects.forEach((s) => {
+        s.value = slug;
+        // Met à jour la liste avec recherche, sans relancer l'écouteur « change ».
+        s.dispatchEvent(new Event('sr:maj'));
+      });
       synchroniserCarte();
       const nom = selectActif().selectedOptions[0]?.textContent ?? '';
       annonce.textContent = slug ? `Ville sélectionnée : ${nom}.` : 'Toutes les villes.';

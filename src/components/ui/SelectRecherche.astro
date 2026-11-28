@@ -10,6 +10,8 @@
  * - Recherche sans accents ni majuscules ; taper le nom d'une rubrique affiche toutes
  *   ses sous-catégories.
  * - Clavier : flèches, Entrée, Échap, Origine/Fin ; motif ARIA « combobox + listbox ».
+ * - Un script qui change la valeur du <select> sans événement « change » envoie
+ *   l'événement « sr:maj » pour mettre à jour le libellé affiché (ex. carte de l'accueil).
  * À inclure une seule fois par page (BaseLayout).
  */
 ---
@@ -79,7 +81,7 @@
 
     const vide = document.createElement('p');
     vide.className = 'sr-vide';
-    vide.textContent = 'Aucune catégorie ne correspond.';
+    vide.textContent = 'Aucun résultat pour cette recherche.';
     vide.hidden = true;
 
     const statut = document.createElement('p');
@@ -229,8 +231,10 @@
       if (!zone.contains(e.target as Node)) fermer(false);
     });
 
-    // Valeur changée par un autre script (ex. type annonce / bon plan) : on met le bouton à jour.
+    // Valeur changée par un autre script (ex. type annonce / bon plan, clic sur la carte) :
+    // événement « change », ou « sr:maj » quand on ne veut pas relancer les écouteurs « change ».
     select.addEventListener('change', majBouton);
+    select.addEventListener('sr:maj', majBouton);
     majBouton();
   }
 
