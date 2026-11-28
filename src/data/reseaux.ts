@@ -7,7 +7,7 @@ export const PAGES_RESEAUX = {
   facebook: 'https://www.facebook.com/carnethebdo',
   instagram: 'https://www.instagram.com/carnethebdo',
   tiktok: '', // ex. https://www.tiktok.com/@carnethebdo
-  linkedin: '', // ex. https://www.linkedin.com/company/carnethebdo
+  linkedin: 'https://www.linkedin.com/in/carnet-hebdo-877ba1164',
 } as const;
 
 export const NOMS_RESEAUX = {
