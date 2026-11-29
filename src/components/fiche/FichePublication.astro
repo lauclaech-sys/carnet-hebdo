@@ -17,6 +17,8 @@ import IconeReseau from '../ui/IconeReseau.astro';
 import PrixBarre from '../ui/PrixBarre.astro';
 import { urlVideo, type Video } from '../../lib/videos';
 import { urlPhoto } from '../../lib/photos';
+import EtoilesNote from '../ui/EtoilesNote.astro';
+import type { NoteAnnonceur } from '../../lib/evaluations';
 
 interface Props {
   publication: Publication;
@@ -26,9 +28,15 @@ interface Props {
   favoris: Set<number>;
   estAuteur: boolean;
   flash: Flash | null;
+  /** Note moyenne de l'annonceur. */
+  note: NoteAnnonceur;
+  /** Note déjà donnée par le visiteur connecté (ou null). */
+  maNote: number | null;
+  connecte: boolean;
 }
 
-const { publication: p, photos, video, similaires, favoris, estAuteur, flash } = Astro.props;
+const { publication: p, photos, video, similaires, favoris, estAuteur, flash, note, maNote, connecte } = Astro.props;
+const ETOILE = 'M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z';
 const bonPlan = p.type === 'bon_plan';
 const expiree = estExpiree(p.date_fin);
 const rubrique = bonPlan ? { href: '/bons-plans', nom: 'Bons plans' } : { href: '/annonces', nom: 'Annonces' };
@@ -177,8 +185,45 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
             <span class="texte-secondaire annonceur__detail">
               {p.auteur_type === 'professionnel' ? 'Professionnel' : 'Particulier'} · membre depuis {anneeInscription}
             </span>
+            <EtoilesNote moyenne={note.moyenne} nombre={note.nombre} />
           </span>
         </p>
+
+        {
+          !estAuteur && p.statut === 'publiee' && (
+            <details class="evaluer">
+              <summary class="evaluer__ouvrir">{maNote === null ? 'Évaluer cet annonceur' : `Modifier ma note (${maNote}/5)`}</summary>
+              {connecte ? (
+                <form method="post" action="/api/evaluations" class="evaluer__form">
+                  <input type="hidden" name="publication_id" value={p.id} />
+                  <input type="hidden" name="retour" value={urlPublication(p)} />
+                  <fieldset class="evaluer__etoiles">
+                    <legend>Votre note</legend>
+                    <div class="evaluer__rang">
+                    {/* Ordre inversé (5 → 1) pour colorer au survol les étoiles précédentes, en CSS seul. */}
+                    {[5, 4, 3, 2, 1].map((n) => (
+                      <>
+                        <input type="radio" name="note" id={`note-${n}`} value={n} required checked={maNote === n} class="visuellement-cache" />
+                        <label for={`note-${n}`} title={`${n} étoile${n > 1 ? 's' : ''}`}>
+                          <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+                            <path d={ETOILE} />
+                          </svg>
+                          <span class="visuellement-cache">{n} étoile{n > 1 ? 's' : ''} sur 5</span>
+                        </label>
+                      </>
+                    ))}
+                    </div>
+                  </fieldset>
+                  <button type="submit" class="bouton bouton--principal bouton--bloc">Envoyer ma note</button>
+                </form>
+              ) : (
+                <p class="evaluer__connexion">
+                  <a href={`/connexion?retour=${encodeURIComponent(urlPublication(p))}`}>Connectez-vous</a> pour évaluer cet annonceur.
+                </p>
+              )}
+            </details>
+          )
+        }
 
         {
           p.statut === 'publiee' && !expiree ? (
@@ -529,6 +574,65 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
   }
   .annonceur__detail {
     display: block;
+  }
+  .evaluer {
+    margin: var(--space-1) 0 var(--space-2);
+  }
+  .evaluer__ouvrir {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    cursor: pointer;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .evaluer__form {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .evaluer__etoiles {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .evaluer__rang {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+  .evaluer__etoiles legend {
+    padding: 0;
+    margin-bottom: var(--space-1);
+    font-weight: 500;
+  }
+  .evaluer__etoiles label {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    cursor: pointer;
+    border-radius: var(--radius-button);
+  }
+  .evaluer__etoiles svg {
+    fill: var(--color-blanc);
+    stroke: var(--color-texte-secondaire);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  /* Étoile choisie (ou survolée) et toutes celles qui la précèdent. */
+  .evaluer__etoiles input:checked ~ label svg,
+  .evaluer__etoiles label:hover svg,
+  .evaluer__etoiles label:hover ~ label svg {
+    fill: var(--color-jaune);
+    stroke: var(--color-noir);
+  }
+  .evaluer__etoiles input:focus-visible + label {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .evaluer__connexion {
+    margin: 0;
   }
   .contacts__icones {
     display: grid;

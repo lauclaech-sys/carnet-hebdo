@@ -313,4 +313,20 @@ export const MIGRATIONS: Migration[] = [
   /* 12 — Chantier, installation TV, vide-greniers, déménagement          */
   /* ------------------------------------------------------------------ */
   (base) => completerCategories12(base),
+
+  /* ------------------------------------------------------------------ */
+  /* 13 — Évaluation des annonceurs (1 à 5 étoiles)                       */
+  /* ------------------------------------------------------------------ */
+  `
+  CREATE TABLE evaluations (
+    evaluateur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    annonceur_id  INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    note          INTEGER NOT NULL CHECK (note BETWEEN 1 AND 5),
+    cree_le       TEXT NOT NULL DEFAULT (datetime('now')),
+    modifie_le    TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (evaluateur_id, annonceur_id),
+    CHECK (evaluateur_id <> annonceur_id)
+  );
+  CREATE INDEX idx_evaluations_annonceur ON evaluations(annonceur_id);
+  `,
 ];

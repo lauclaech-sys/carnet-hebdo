@@ -1,0 +1,77 @@
+---
+/**
+ * Note moyenne d'un annonceur, affichée en étoiles (de 0 à 5, au dixième près).
+ */
+interface Props {
+  moyenne: number | null;
+  nombre: number;
+}
+
+const { moyenne, nombre } = Astro.props;
+const etoiles = [1, 2, 3, 4, 5];
+const chiffre = moyenne?.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const avis = `${nombre} évaluation${nombre > 1 ? 's' : ''}`;
+const libelle = moyenne === null ? 'Pas encore évalué' : `Note : ${chiffre} sur 5, ${avis}`;
+const remplissage = moyenne === null ? 0 : (moyenne / 5) * 100;
+const ETOILE = 'M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z';
+---
+
+<span class="note">
+  <span class="note__etoiles" role="img" aria-label={libelle}>
+    <span class="note__rang note__rang--vide" aria-hidden="true">
+      {etoiles.map(() => <svg viewBox="0 0 24 24" width="20" height="20"><path d={ETOILE} /></svg>)}
+    </span>
+    <span class="note__rang note__rang--plein" aria-hidden="true" style={`--remplissage: ${remplissage}%`}>
+      {etoiles.map(() => <svg viewBox="0 0 24 24" width="20" height="20"><path d={ETOILE} /></svg>)}
+    </span>
+  </span>
+  {
+    moyenne === null ? (
+      <span class="texte-secondaire" aria-hidden="true">Pas encore évalué</span>
+    ) : (
+      <span aria-hidden="true">
+        <strong>{chiffre}</strong> <span class="texte-secondaire">({avis})</span>
+      </span>
+    )
+  }
+</span>
+
+<style>
+  .note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin: var(--space-1) 0 0;
+    font-size: var(--fs-small);
+  }
+  .note__etoiles {
+    position: relative;
+    display: inline-block;
+    line-height: 0;
+  }
+  .note__rang {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .note__rang svg {
+    flex-shrink: 0;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .note__rang--vide svg {
+    fill: var(--color-blanc);
+    stroke: var(--color-texte-secondaire);
+  }
+  /* Rang jaune superposé, coupé à la largeur de la note moyenne. */
+  .note__rang--plein {
+    position: absolute;
+    inset: 0;
+    width: var(--remplissage);
+    overflow: hidden;
+  }
+  .note__rang--plein svg {
+    fill: var(--color-jaune);
+    stroke: var(--color-noir);
+  }
+</style>

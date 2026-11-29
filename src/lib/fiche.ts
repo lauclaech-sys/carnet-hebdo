@@ -3,6 +3,7 @@ import type { TypePublication } from './types';
 import { urlPublication } from './types';
 import { estPublique, parSlug, photosDe, similaires } from './publications';
 import { idsFavoris } from './interactions';
+import { maNote, noteAnnonceur } from './evaluations';
 import { lireFlash } from './flash';
 import { urlPhoto } from './photos';
 import { videoDe } from './videos';
@@ -51,6 +52,9 @@ export function chargerFiche(Astro: AstroGlobal, type: TypePublication) {
     video: videoDe(p.id),
     similaires: similaires(p),
     favoris: idsFavoris(u?.id),
+    note: noteAnnonceur(p.utilisateur_id),
+    maNote: maNote(u?.id, p.utilisateur_id),
+    connecte: !!u,
     estAuteur,
     flash: lireFlash(Astro.cookies),
     image,
