@@ -26,6 +26,13 @@
 
   let compteur = 0;
 
+  /** Une option correspond si son libellé ou ses mots-clés (data-mots) contiennent la recherche. */
+  // Chaque mot tapé doit être présent, dans n'importe quel ordre (« chaise plastique »).
+  const correspond = (o: HTMLOptionElement, q: string) => {
+    const texte = normaliser(`${o.textContent ?? ''} ${o.dataset.mots ?? ''}`);
+    return q.split(/\s+/).every((mot) => texte.includes(mot));
+  };
+
   function ameliorer(select: HTMLSelectElement) {
     if (select.dataset.ameliore) return;
     select.dataset.ameliore = '1';
@@ -126,7 +133,7 @@
           const nomGroupe = enfant.label;
           const groupeCorrespond = q !== '' && normaliser(nomGroupe).includes(q);
           const options = Array.from(enfant.querySelectorAll('option')).filter(
-            (o) => visible(o) && (q === '' || groupeCorrespond || normaliser(o.textContent ?? '').includes(q)),
+            (o) => visible(o) && (q === '' || groupeCorrespond || correspond(o, q)),
           );
           if (!options.length) continue;
           const groupe = document.createElement('li');
@@ -142,7 +149,7 @@
           groupe.append(titre, sous);
           liste.append(groupe);
         } else if (enfant instanceof HTMLOptionElement && visible(enfant)) {
-          if (q === '' || normaliser(enfant.textContent ?? '').includes(q)) liste.append(ajouterOption(enfant, false));
+          if (q === '' || correspond(enfant, q)) liste.append(ajouterOption(enfant, false));
         }
       }
       vide.hidden = elements.length > 0;

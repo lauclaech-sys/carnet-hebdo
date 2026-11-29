@@ -317,3 +317,116 @@ export function ajouterRubrique(base: DatabaseSync, rubrique: Rubrique, ordre: n
     if (!trouver.get(slug)) inserer.run(slug, e.nom, e.description ?? null, e.usage ?? rubrique.usage, ordre + i + 1, parentId);
   });
 }
+
+/* -------------------------------------------------------------------------- */
+/* Migration 11 : catégories complémentaires, mots-clés et fusion de doublons   */
+/* -------------------------------------------------------------------------- */
+
+/** Sous-catégories ajoutées, par slug de rubrique parente. */
+const AJOUTS: Record<string, SousCategorie[]> = {
+  immobilier: [
+    { nom: 'Location – Studios et chambres meublés', description: 'Studios meublés, chambres meublées' },
+    { nom: 'Location courte durée et chambres de passe', description: 'Chambres de passe, location à la nuitée ou à la semaine' },
+  ],
+  vehicules: [
+    { nom: 'Motos électriques', description: 'Motos et scooters électriques' },
+    { nom: 'Vélos et VTT', description: 'Vélos tout-terrain, vélos de ville, vélos pour enfants' },
+    { nom: 'Moteurs et pièces mécaniques', description: 'Moteurs de voiture, boîtes de vitesses, pièces mécaniques' },
+    { nom: 'Carrosserie', description: 'Coques de voiture, portières, pare-chocs, rétroviseurs' },
+    { nom: 'Jantes et pneus', description: 'Jantes en aluminium, jantes tôle, pneus' },
+    { nom: 'Autoradios et caméras de recul', description: 'Autoradios, caméras de recul, électronique embarquée' },
+  ],
+  'maison-et-jardin': [
+    { nom: 'Matelas et literie', description: 'Matelas, sommiers, oreillers' },
+    { nom: 'Climatisation et ventilation', description: 'Climatiseurs neufs ou d’occasion, ventilateurs' },
+    { nom: 'Surpresseurs et pompes à eau', description: 'Surpresseurs à eau, pompes, citernes, réservoirs' },
+  ],
+  electronique: [
+    { nom: 'Télévisions', description: 'Téléviseurs, écrans plats, décodeurs' },
+    { nom: 'Caméras de surveillance et alarmes', description: 'Caméras de maison, alarmes, vidéosurveillance, interphones' },
+  ],
+  services: [
+    { nom: 'Électricité et électromécanique', description: 'Électricien, électromécanicien, installation et dépannage' },
+    { nom: 'Plomberie', description: 'Plombier : installation, fuites, sanitaires' },
+    { nom: 'Mécanique auto et moto', description: 'Mécanicien, entretien et réparation de véhicules' },
+    { nom: 'Chefs cuisiniers', description: 'Chef cuisinier, cuisine à domicile, repas pour événements' },
+    { nom: 'Coiffure à domicile', description: 'Coiffeuse et coiffeur à domicile, tresses' },
+    { nom: 'Massage à domicile', description: 'Masseuse, masseur à domicile' },
+    { nom: 'Manucure et pédicure', description: 'Manucure, pédicure, pose d’ongles' },
+    { nom: 'Salles et espaces de mariage', description: 'Location de salles et d’espaces pour mariages et fêtes' },
+  ],
+};
+
+/** Nouvelle rubrique « Matériaux et récupération », placée après « Fonds de commerce ». */
+const RUBRIQUE_MATERIAUX: Rubrique = {
+  nom: 'Matériaux et récupération',
+  usage: 'annonce',
+  description: 'Matériaux de construction, ferraille, métaux, casiers et bouteilles',
+  enfants: [
+    { nom: 'Matériaux de construction', description: 'Sacs de ciment, fer à béton, tôles, briques, sable, gravier' },
+    { nom: 'Ferraille, cuivre et métaux', description: 'Ferraille, cuivre, aluminium, métaux de récupération' },
+    { nom: 'Casiers et bouteilles', description: 'Casiers de bouteilles, bouteilles vides, emballages consignés' },
+  ],
+};
+
+/** Mots-clés (descriptions) des catégories existantes, utilisés aussi par la recherche. */
+const MOTS_CLES: Record<string, string> = {
+  ameublement: 'Canapés, chaises (y compris en plastique), tables, armoires, buffets, lits, tabourets, bancs, fauteuils, meubles de cuisine…',
+  'jardin-et-exterieur': 'Mobilier de jardin, plantes, pots de fleurs, pots en bois, arrosage, barbecue…',
+  'papeterie-et-fournitures-scolaires': 'Cahiers, sacs d’école, cartables, fournitures de bureau…',
+  'photo-audio-et-video': 'Enceintes, appareils photo, casques, vidéoprojecteurs, écouteurs…',
+  'tablettes-et-liseuses': 'Tablettes électroniques, liseuses',
+  'pieces-et-accessoires-auto-moto': 'Autres pièces et accessoires auto et moto',
+  hebergements: 'Hôtels, auberges, appartements meublés',
+  'restaurants-et-bars': 'Restaurants, pizzerias, bars, maquis',
+  'restaurants-et-sorties': 'Restaurants, pizzerias, menus, happy hours…',
+  'beaute-et-bien-etre': 'Esthétique, soins du visage et du corps, salons de beauté…',
+  'depannage-et-reparation': 'Réparation de téléphones et d’électroménager, dépannage divers…',
+  'consoles-et-jeux-video': 'PlayStation, Xbox, Nintendo, jeux vidéo…',
+  'cours-et-soutien-scolaire': 'Cours particuliers, soutien scolaire, répétiteurs à domicile',
+  'menage-et-aide-a-domicile': 'Services à domicile : ménage, repassage, garde, aide aux personnes',
+};
+
+/** Doublons fusionnés : les publications passent dans la catégorie gardée. */
+const FUSIONS: Record<string, string> = {
+  'cours-particuliers': 'cours-et-soutien-scolaire',
+  'jeux-video': 'consoles-et-jeux-video',
+};
+
+export function completerCategories(base: DatabaseSync): void {
+  const trouver = base.prepare('SELECT id, ordre, usage FROM categories WHERE slug = ?');
+  const maxOrdre = base.prepare('SELECT MAX(ordre) AS m FROM categories WHERE parent_id = ?');
+  const inserer = base.prepare(
+    'INSERT INTO categories (slug, nom, description, usage, ordre, parent_id, active) VALUES (?, ?, ?, ?, ?, ?, 1)',
+  );
+
+  // 1. Nouvelles sous-catégories, à la suite de celles de chaque rubrique.
+  for (const [slugParent, enfants] of Object.entries(AJOUTS)) {
+    const parent = trouver.get(slugParent) as { id: number; ordre: number; usage: Usage } | undefined;
+    if (!parent) continue;
+    let ordre = ((maxOrdre.get(parent.id) as { m: number | null }).m ?? parent.ordre) + 1;
+    for (const e of enfants) {
+      const slug = e.slug ?? slugifier(e.nom);
+      if (trouver.get(slug)) continue;
+      inserer.run(slug, e.nom, e.description ?? null, e.usage ?? parent.usage, ordre++, parent.id);
+    }
+  }
+
+  // 2. Nouvelle rubrique.
+  ajouterRubrique(base, RUBRIQUE_MATERIAUX, 1250);
+
+  // 3. Mots-clés des catégories existantes.
+  const majDescription = base.prepare('UPDATE categories SET description = ? WHERE slug = ?');
+  for (const [slug, description] of Object.entries(MOTS_CLES)) majDescription.run(description, slug);
+
+  // 4. Fusion des doublons.
+  const deplacer = base.prepare(
+    'UPDATE publications SET categorie_id = (SELECT id FROM categories WHERE slug = ?) WHERE categorie_id = (SELECT id FROM categories WHERE slug = ?)',
+  );
+  const supprimer = base.prepare('DELETE FROM categories WHERE slug = ?');
+  for (const [ancien, garde] of Object.entries(FUSIONS)) {
+    if (!trouver.get(garde)) continue;
+    deplacer.run(garde, ancien);
+    supprimer.run(ancien);
+  }
+}

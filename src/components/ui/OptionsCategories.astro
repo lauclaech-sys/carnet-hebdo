@@ -21,7 +21,7 @@ const val = (c: { slug: string; id: number }) => (mode === 'filtre' ? c.slug : S
 {
   rubriques.map((r) =>
     r.enfants.length === 0 ? (
-      <option value={val(r)} selected={val(r) === valeur} data-usage={r.usage}>
+      <option value={val(r)} selected={val(r) === valeur} data-usage={r.usage} data-mots={r.description ?? undefined}>
         {r.nom}
       </option>
     ) : (
@@ -32,7 +32,7 @@ const val = (c: { slug: string; id: number }) => (mode === 'filtre' ? c.slug : S
           </option>
         )}
         {r.enfants.map((c) => (
-          <option value={val(c)} selected={val(c) === valeur} data-usage={c.usage}>
+          <option value={val(c)} selected={val(c) === valeur} data-usage={c.usage} data-mots={c.description ?? undefined}>
             {c.nom}
           </option>
         ))}
