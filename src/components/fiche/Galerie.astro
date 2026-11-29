@@ -1,11 +1,16 @@
 ---
 /**
- * Galerie de photos : défilement horizontal (balayage sur mobile) et miniatures
- * qui pointent vers chaque photo. Fonctionne sans JavaScript.
+ * Galerie de photos d'une annonce.
+ * - Piste défilante (balayage sur mobile), flèches précédent / suivant, miniatures.
+ * - Clic sur une photo : visionneuse plein écran avec flèches, clavier (← → Échap),
+ *   balayage au doigt, compteur « 2 / 5 » et zoom (clic ou bouton loupe, ×2,5,
+ *   déplacement à la souris ou au doigt).
+ * Sans JavaScript : la piste défile, et un clic ouvre la photo en grand.
  */
 import type { Photo } from '../../lib/types';
 import { urlPhoto } from '../../lib/photos';
 import PhotoParDefaut from '../ui/PhotoParDefaut.astro';
+import Icone from '../ui/Icone.astro';
 
 interface Props {
   photos: Photo[];
@@ -14,6 +19,7 @@ interface Props {
 }
 
 const { photos, titre, bonPlan = false } = Astro.props;
+const plusieurs = photos.length > 1;
 ---
 
 {
@@ -22,48 +28,224 @@ const { photos, titre, bonPlan = false } = Astro.props;
       <PhotoParDefaut bonPlan={bonPlan} />
     </div>
   ) : (
-    <div class="galerie" role="region" aria-label={`Photos (${photos.length})`}>
-      <ul class="galerie__piste" tabindex="0" aria-label="Faire défiler les photos">
-        {photos.map((ph, i) => (
-          <li id={`photo-${i + 1}`} class="galerie__diapo">
-            <img
-              src={urlPhoto(ph.fichier, 'l')}
-              srcset={`${urlPhoto(ph.fichier, 'm')} 640w, ${urlPhoto(ph.fichier, 'l')} ${ph.largeur}w`}
-              sizes="(min-width: 64em) 720px, 100vw"
-              width={ph.largeur}
-              height={ph.hauteur}
-              alt={`${titre} — photo ${i + 1} sur ${photos.length}`}
-              loading={i === 0 ? 'eager' : 'lazy'}
-              fetchpriority={i === 0 ? 'high' : undefined}
-              decoding="async"
-            />
-          </li>
-        ))}
-      </ul>
-      {photos.length > 1 && (
+    <div class="galerie" role="region" aria-label={`Photos (${photos.length})`} data-galerie>
+      <div class="galerie__cadre">
+        <ul class="galerie__piste" tabindex="0" aria-label="Faire défiler les photos" data-piste>
+          {photos.map((ph, i) => (
+            <li id={`photo-${i + 1}`} class="galerie__diapo">
+              <a
+                href={urlPhoto(ph.fichier, 'l')}
+                class="galerie__agrandir"
+                data-agrandir={i}
+                data-grande={urlPhoto(ph.fichier, 'l')}
+                aria-label={`Agrandir la photo ${i + 1} sur ${photos.length}`}
+              >
+                <img
+                  src={urlPhoto(ph.fichier, 'l')}
+                  srcset={`${urlPhoto(ph.fichier, 'm')} 640w, ${urlPhoto(ph.fichier, 'l')} ${ph.largeur}w`}
+                  sizes="(min-width: 64em) 720px, 100vw"
+                  width={ph.largeur}
+                  height={ph.hauteur}
+                  alt={`${titre} — photo ${i + 1} sur ${photos.length}`}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={i === 0 ? 'high' : undefined}
+                  decoding="async"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+        {plusieurs && (
+          <>
+            <button type="button" class="galerie__fleche galerie__fleche--prec" data-prec hidden aria-label="Photo précédente">
+              <Icone nom="precedent" taille={28} />
+            </button>
+            <button type="button" class="galerie__fleche galerie__fleche--suiv" data-suiv hidden aria-label="Photo suivante">
+              <Icone nom="suivant" taille={28} />
+            </button>
+          </>
+        )}
+        <span class="galerie__indice" aria-hidden="true" hidden data-indice>
+          <Icone nom="recherche" taille={16} />
+          Cliquez pour agrandir
+        </span>
+      </div>
+      {plusieurs && (
         <ul class="galerie__miniatures">
           {photos.map((ph, i) => (
             <li>
-              <a href={`#photo-${i + 1}`} aria-label={`Afficher la photo ${i + 1}`} data-miniature>
+              <a href={`#photo-${i + 1}`} aria-label={`Afficher la photo ${i + 1}`} data-miniature={i}>
                 <img src={urlPhoto(ph.fichier, 's')} width="96" height="72" alt="" loading="lazy" />
               </a>
             </li>
           ))}
         </ul>
       )}
+
+      <dialog class="visionneuse" aria-label={`Photos de l’annonce « ${titre} »`} data-visionneuse>
+        <div class="visionneuse__barre">
+          <p class="visionneuse__compteur" aria-live="polite" data-compteur></p>
+          <button type="button" class="visionneuse__bouton" data-zoom aria-pressed="false" aria-label="Zoomer">
+            <Icone nom="recherche" taille={24} />
+          </button>
+          <button type="button" class="visionneuse__bouton" data-fermer aria-label="Fermer la visionneuse">
+            <Icone nom="fermer" taille={24} />
+          </button>
+        </div>
+        <div class="visionneuse__scene" data-scene>
+          <img class="visionneuse__image" alt="" data-image />
+        </div>
+        {plusieurs && (
+          <>
+            <button type="button" class="visionneuse__fleche visionneuse__fleche--prec" data-v-prec aria-label="Photo précédente">
+              <Icone nom="precedent" taille={36} />
+            </button>
+            <button type="button" class="visionneuse__fleche visionneuse__fleche--suiv" data-v-suiv aria-label="Photo suivante">
+              <Icone nom="suivant" taille={36} />
+            </button>
+          </>
+        )}
+      </dialog>
     </div>
   )
 }
 
 <script>
-  // Fait défiler la piste sans faire sauter la page vers l'ancre.
-  document.querySelectorAll<HTMLAnchorElement>('[data-miniature]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      const cible = document.querySelector<HTMLElement>(a.hash);
-      const piste = cible?.parentElement;
-      if (!cible || !piste) return;
-      e.preventDefault();
-      piste.scrollTo({ left: cible.offsetLeft - piste.offsetLeft, behavior: 'smooth' });
+  const ZOOM = 2.5;
+
+  document.querySelectorAll<HTMLElement>('[data-galerie]').forEach((galerie) => {
+    const piste = galerie.querySelector<HTMLElement>('[data-piste]')!;
+    const liens = Array.from(galerie.querySelectorAll<HTMLAnchorElement>('[data-agrandir]'));
+    const total = liens.length;
+    // Photo affichée : mémorisée lors des clics, recalculée quand on fait défiler au doigt.
+    // Saut instantané : un défilement animé est interrompu par l'aimantation (scroll-snap).
+    let actuelle = 0;
+    let attente: number | undefined;
+    const indexVisible = () => actuelle;
+    const allerA = (i: number) => {
+      actuelle = (i + total) % total;
+      piste.scrollTo({ left: actuelle * piste.clientWidth, behavior: 'instant' as ScrollBehavior });
+    };
+    piste.addEventListener('scroll', () => {
+      clearTimeout(attente);
+      attente = window.setTimeout(() => {
+        actuelle = Math.round(piste.scrollLeft / Math.max(1, piste.clientWidth));
+      }, 150);
+    });
+
+    /* ---------- Flèches de la galerie et miniatures ---------- */
+    galerie.querySelector<HTMLElement>('[data-indice]')!.hidden = false;
+    const prec = galerie.querySelector<HTMLButtonElement>('[data-prec]');
+    const suiv = galerie.querySelector<HTMLButtonElement>('[data-suiv]');
+    if (prec && suiv) {
+      prec.hidden = false;
+      suiv.hidden = false;
+      prec.addEventListener('click', () => allerA(indexVisible() - 1));
+      suiv.addEventListener('click', () => allerA(indexVisible() + 1));
+    }
+    piste.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') allerA(indexVisible() - 1);
+      if (e.key === 'ArrowRight') allerA(indexVisible() + 1);
+    });
+    galerie.querySelectorAll<HTMLAnchorElement>('[data-miniature]').forEach((a) =>
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        allerA(Number(a.dataset.miniature));
+      }),
+    );
+
+    /* ---------- Visionneuse plein écran ---------- */
+    const dialogue = galerie.querySelector<HTMLDialogElement>('[data-visionneuse]')!;
+    const image = dialogue.querySelector<HTMLImageElement>('[data-image]')!;
+    const scene = dialogue.querySelector<HTMLElement>('[data-scene]')!;
+    const compteur = dialogue.querySelector<HTMLElement>('[data-compteur]')!;
+    const boutonZoom = dialogue.querySelector<HTMLButtonElement>('[data-zoom]')!;
+    let courant = 0;
+    let zoome = false;
+
+    const zoomer = (actif: boolean, x = 50, y = 50) => {
+      zoome = actif;
+      image.style.transformOrigin = `${x}% ${y}%`;
+      image.style.transform = actif ? `scale(${ZOOM})` : '';
+      scene.classList.toggle('est-zoome', actif);
+      boutonZoom.setAttribute('aria-pressed', String(actif));
+      boutonZoom.setAttribute('aria-label', actif ? 'Dézoomer' : 'Zoomer');
+    };
+    const afficher = (i: number) => {
+      courant = (i + total) % total;
+      const lien = liens[courant]!;
+      zoomer(false);
+      image.src = lien.dataset.grande ?? lien.href;
+      image.alt = lien.querySelector('img')?.alt ?? '';
+      compteur.textContent = `${courant + 1} / ${total}`;
+    };
+    const ouvrir = (i: number) => {
+      afficher(i);
+      dialogue.showModal();
+      document.documentElement.classList.add('visionneuse-ouverte');
+    };
+    dialogue.addEventListener('close', () => {
+      document.documentElement.classList.remove('visionneuse-ouverte');
+      zoomer(false);
+      allerA(courant);
+    });
+
+    liens.forEach((lien, i) =>
+      lien.addEventListener('click', (e) => {
+        e.preventDefault();
+        ouvrir(i);
+      }),
+    );
+    dialogue.querySelector('[data-fermer]')!.addEventListener('click', () => dialogue.close());
+    dialogue.querySelector('[data-v-prec]')?.addEventListener('click', () => afficher(courant - 1));
+    dialogue.querySelector('[data-v-suiv]')?.addEventListener('click', () => afficher(courant + 1));
+    boutonZoom.addEventListener('click', () => zoomer(!zoome));
+
+    // Clic sur la photo : zoom à l'endroit cliqué ; clic à côté de la photo : fermeture.
+    // Point cliqué, en % de l'image (le rectangle affiché garde les proportions, zoomé ou non).
+    const position = (e: { clientX: number; clientY: number }) => {
+      const r = image.getBoundingClientRect();
+      return {
+        x: Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)),
+        y: Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100)),
+      };
+    };
+    scene.addEventListener('click', (e) => {
+      if (e.target !== image) {
+        if (!zoome) dialogue.close();
+        else zoomer(false);
+        return;
+      }
+      const p = position(e);
+      zoomer(!zoome, p.x, p.y);
+    });
+    // Une fois zoomé, la souris ou le doigt déplace la zone agrandie.
+    scene.addEventListener('pointermove', (e) => {
+      if (!zoome) return;
+      const r = scene.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * 100;
+      const y = ((e.clientY - r.top) / r.height) * 100;
+      image.style.transformOrigin = `${Math.min(100, Math.max(0, x))}% ${Math.min(100, Math.max(0, y))}%`;
+    });
+
+    // Clavier : flèches et Échap (géré nativement par <dialog>).
+    dialogue.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') afficher(courant - 1);
+      if (e.key === 'ArrowRight') afficher(courant + 1);
+    });
+
+    // Balayage au doigt (hors zoom) pour passer d'une photo à l'autre.
+    let depart: { x: number; y: number } | null = null;
+    scene.addEventListener('touchstart', (e) => {
+      if (zoome || e.touches.length !== 1) return (depart = null);
+      depart = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY };
+    }, { passive: true });
+    scene.addEventListener('touchend', (e) => {
+      if (!depart || zoome) return;
+      const dx = e.changedTouches[0]!.clientX - depart.x;
+      const dy = e.changedTouches[0]!.clientY - depart.y;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) && total > 1) afficher(courant + (dx < 0 ? 1 : -1));
+      depart = null;
     });
   });
 </script>
@@ -72,6 +254,9 @@ const { photos, titre, bonPlan = false } = Astro.props;
   .galerie__vide {
     border-radius: var(--radius-card);
     overflow: hidden;
+  }
+  .galerie__cadre {
+    position: relative;
   }
   .galerie__piste {
     display: flex;
@@ -82,19 +267,75 @@ const { photos, titre, bonPlan = false } = Astro.props;
     padding: 0;
     border-radius: var(--radius-card);
     background: var(--color-noir);
-    scrollbar-width: thin;
+    scrollbar-width: none;
+  }
+  .galerie__piste::-webkit-scrollbar {
+    display: none;
   }
   .galerie__diapo {
     flex: 0 0 100%;
     scroll-snap-align: start;
     aspect-ratio: 4 / 3;
-    display: grid;
-    place-items: center;
   }
-  .galerie__diapo img {
+  .galerie__agrandir {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: zoom-in;
+  }
+  .galerie__agrandir img {
     width: 100%;
     height: 100%;
     object-fit: contain;
+  }
+  .galerie__agrandir:focus-visible {
+    outline-offset: -4px;
+    outline-color: var(--color-jaune);
+  }
+  .galerie__fleche {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    width: var(--hauteur-controle);
+    height: var(--hauteur-controle);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-voile-clair);
+    color: var(--color-noir);
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+  }
+  .galerie__fleche:hover {
+    background: var(--color-jaune);
+  }
+  .galerie__fleche[hidden] {
+    display: none;
+  }
+  .galerie__fleche--prec {
+    left: var(--space-1);
+  }
+  .galerie__fleche--suiv {
+    right: var(--space-1);
+  }
+  .galerie__indice {
+    position: absolute;
+    right: var(--space-1);
+    bottom: var(--space-1);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-voile);
+    color: var(--color-blanc);
+    font-size: 0.75rem;
+    pointer-events: none;
+  }
+  .galerie__indice[hidden] {
+    display: none;
   }
   .galerie__miniatures {
     display: flex;
@@ -117,5 +358,100 @@ const { photos, titre, bonPlan = false } = Astro.props;
     width: 96px;
     height: 72px;
     object-fit: cover;
+  }
+
+  /* ---------- Visionneuse plein écran ---------- */
+  .visionneuse {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--color-noir);
+    color: var(--color-blanc);
+  }
+  .visionneuse::backdrop {
+    background: var(--color-noir);
+  }
+  .visionneuse :focus-visible {
+    outline-color: var(--color-jaune);
+  }
+  .visionneuse__barre {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    background: linear-gradient(var(--color-voile), transparent);
+  }
+  .visionneuse__compteur {
+    flex: 1;
+    margin: 0;
+    font-weight: 700;
+  }
+  .visionneuse__bouton,
+  .visionneuse__fleche {
+    display: grid;
+    place-items: center;
+    width: var(--hauteur-controle);
+    height: var(--hauteur-controle);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-voile);
+    color: var(--color-blanc);
+    cursor: pointer;
+  }
+  .visionneuse__bouton:hover,
+  .visionneuse__fleche:hover,
+  .visionneuse__bouton[aria-pressed='true'] {
+    background: var(--color-jaune);
+    color: var(--color-noir);
+  }
+  .visionneuse__fleche {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    translate: 0 -50%;
+    width: 56px;
+    height: 56px;
+  }
+  .visionneuse__fleche--prec {
+    left: var(--space-2);
+  }
+  .visionneuse__fleche--suiv {
+    right: var(--space-2);
+  }
+  .visionneuse__scene {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .visionneuse__scene.est-zoome {
+    touch-action: none;
+  }
+  .visionneuse__image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    cursor: zoom-in;
+    transition: transform 0.2s ease;
+    user-select: none;
+  }
+  .est-zoome .visionneuse__image {
+    cursor: zoom-out;
+    transition: transform 0.2s ease, transform-origin 0.05s linear;
+  }
+  :global(.visionneuse-ouverte) {
+    overflow: hidden;
   }
 </style>
