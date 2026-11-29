@@ -40,6 +40,8 @@ const flash = lireFlash(Astro.cookies);
                 <BadgeStatut statut={p.statut} />
                 <span class="badge">{LIBELLES_TYPE[p.type]}</span>
                 {estExpiree(p.date_fin) && <span class="badge badge--erreur">Offre expirée</span>}
+                {p.verification === 'demandee' && <span class="badge badge--attente">Vérification en cours (24 à 48 h)</span>}
+                {p.verification === 'verifiee' && <span class="badge badge--verifiee">✓ Vérifiée</span>}
               </p>
               <h3 class="ma-pub__titre">
                 <a href={p.statut === 'brouillon' ? `/publier/apercu/${p.id}` : urlPublication(p)}>{p.titre}</a>

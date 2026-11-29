@@ -17,4 +17,11 @@ export const FONCTIONNALITES = {
   messagerie: false,
   miseEnAvant: false,
   comptesProfessionnels: false,
+  /**
+   * Vérification des annonces payante. Aujourd'hui gratuite : la case du formulaire
+   * passe l'annonce en « verification = demandee ». Pour la rendre payante, brancher
+   * ici un paiement avant la soumission (le tarif pourra être une ligne de
+   * options_mise_en_avant, code « verification »).
+   */
+  verificationPayante: false,
 } as const;

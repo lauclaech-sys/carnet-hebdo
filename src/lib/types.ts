@@ -1,6 +1,7 @@
 export type TypePublication = 'annonce' | 'bon_plan';
 export type StatutPublication = 'brouillon' | 'en_attente' | 'publiee' | 'refusee' | 'cloturee';
 export type Role = 'membre' | 'admin';
+export type Verification = 'aucune' | 'demandee' | 'verifiee' | 'refusee';
 
 export interface Ville {
   id: number;
@@ -72,6 +73,9 @@ export interface Publication {
   prix: number | null;
   /** Prix avant réduction (FCFA), affiché barré ; null s'il n'y a pas de réduction. */
   prix_avant: number | null;
+  /** Vérification par l'équipe : aucune, demandée, vérifiée (badge vert) ou refusée. */
+  verification: Verification;
+  verifiee_le: string | null;
   prix_a_debattre: number;
   enseigne: string | null;
   avantage: string | null;

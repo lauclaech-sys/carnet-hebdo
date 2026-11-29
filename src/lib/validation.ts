@@ -30,7 +30,7 @@ export function lireFormulairePublication(form: FormData, categories: Categorie[
   const erreurs: Erreurs = {};
   const champs = [
     'type', 'nature', 'categorie', 'ville', 'quartier', 'titre', 'description', 'prix', 'prix_a_debattre', 'prix_reduit', 'prix_avant',
-    'enseigne', 'avantage', 'conditions', 'lien', 'date_fin', 'contact_telephone', 'contact_whatsapp', 'contact_email',
+    'enseigne', 'avantage', 'conditions', 'lien', 'date_fin', 'contact_telephone', 'contact_whatsapp', 'contact_email', 'demande_verification',
   ];
   const valeurs = Object.fromEntries(champs.map((c) => [c, texte(form, c)]));
 
@@ -104,6 +104,7 @@ export function lireFormulairePublication(form: FormData, categories: Categorie[
       contact_telephone: tel ? normaliserTelephone(tel) : null,
       contact_whatsapp: wa ? normaliserTelephone(wa) : null,
       contact_email: mail || null,
+      demande_verification: valeurs.demande_verification === 'on',
     },
   };
 }

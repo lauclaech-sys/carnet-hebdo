@@ -16,14 +16,16 @@ if (!p || p.utilisateur_id !== utilisateur.id) return new Response(null, { statu
 if (p.statut !== 'brouillon') return Astro.redirect('/mon-espace');
 
 if (Astro.request.method === 'POST') {
-  const statut = statutApresSoumission(utilisateur.role === 'admin');
+  const statut = statutApresSoumission(utilisateur.role === 'admin', p.verification === 'demandee');
   changerStatut(p.id, statut);
   definirFlash(Astro.cookies, {
     type: 'succes',
     message:
-      statut === 'publiee'
-        ? 'Votre publication est en ligne. Merci !'
-        : 'Votre publication a bien été envoyée. Elle sera en ligne après validation par l’équipe.',
+      p.verification === 'demandee' && statut === 'en_attente'
+        ? 'Votre publication a bien été envoyée. L’équipe va vérifier sa fiabilité sous 24 à 48 heures, puis la mettre en ligne.'
+        : statut === 'publiee'
+          ? 'Votre publication est en ligne. Merci !'
+          : 'Votre publication a bien été envoyée. Elle sera en ligne après validation par l’équipe.',
   });
   return Astro.redirect('/mon-espace', 303);
 }

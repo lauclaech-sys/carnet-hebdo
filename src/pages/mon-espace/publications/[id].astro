@@ -45,6 +45,7 @@ let valeurs: Record<string, string> = {
   contact_telephone: p.contact_telephone ?? '',
   contact_whatsapp: p.contact_whatsapp ?? '',
   contact_email: p.contact_email ?? '',
+  demande_verification: p.verification === 'demandee' || p.verification === 'verifiee' ? 'on' : '',
 };
 
 if (Astro.request.method === 'POST') {
@@ -67,7 +68,9 @@ if (Astro.request.method === 'POST') {
   if (resultat.donnees && !erreurs.photos && !erreurs.video) {
     // Une publication déjà en ligne repasse en validation si la modération a priori est active.
     const statutApres =
-      p.statut === 'publiee' || p.statut === 'refusee' ? statutApresSoumission(u.role === 'admin') : undefined;
+      p.statut === 'publiee' || p.statut === 'refusee'
+        ? statutApresSoumission(u.role === 'admin', resultat.donnees.demande_verification)
+        : undefined;
     modifierPublication(p.id, resultat.donnees, statutApres);
     for (const id of aSupprimer) await supprimerPhoto(id, p.id);
     await ajouterPhotos(p.id, fichiers);

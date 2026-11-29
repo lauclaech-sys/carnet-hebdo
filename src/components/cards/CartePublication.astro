@@ -23,6 +23,8 @@ interface Props {
 
 const { publication: p, favori = false, niveauTitre = 3, prioritaire = false } = Astro.props;
 const bonPlan = p.type === 'bon_plan';
+/** Badge vert « Vérifiée » : vérification de l'équipe, sur une annonce en ligne. */
+const verifiee = p.verification === 'verifiee' && p.statut === 'publiee';
 const expiree = estExpiree(p.date_fin);
 const datePub = p.publie_le ?? p.cree_le;
 const nouveau = Date.now() - versDate(datePub).getTime() < 2 * 86_400_000;
@@ -30,7 +32,7 @@ const Titre = niveauTitre === 2 ? 'h2' : 'h3';
 const lien = urlPublication(p);
 ---
 
-<article class:list={['carte', { 'carte--bon-plan': bonPlan, 'carte--expiree': expiree }]}>
+<article class:list={['carte', { 'carte--bon-plan': bonPlan, 'carte--expiree': expiree, 'carte--verifiee': verifiee }]}>
   <div class="carte__media">
     {
       p.photo_fichier ? (
@@ -46,6 +48,14 @@ const lien = urlPublication(p);
         />
       ) : (
         <PhotoParDefaut bonPlan={bonPlan} />
+      )
+    }
+    {
+      verifiee && (
+        <span class="badge badge--verifiee carte__verifiee" title="Annonce vérifiée par l’équipe Carnet Hebdo">
+          ✓ Vérifiée
+          <span class="visuellement-cache"> par Carnet Hebdo</span>
+        </span>
       )
     }
     <div class="carte__badges">
@@ -266,6 +276,17 @@ const lien = urlPublication(p);
     gap: 4px;
   }
   /* Bouton favori en haut à droite de la photo, au-dessus du lien étendu */
+  /* Badge vert en haut à droite de la photo ; le cœur des favoris passe juste dessous. */
+  .carte__verifiee {
+    position: absolute;
+    z-index: 2;
+    top: var(--space-1);
+    right: var(--space-1);
+    box-shadow: var(--shadow-card);
+  }
+  .carte--verifiee .carte__favori {
+    top: calc(var(--space-1) + 32px);
+  }
   .carte__favori {
     position: absolute;
     z-index: 2;

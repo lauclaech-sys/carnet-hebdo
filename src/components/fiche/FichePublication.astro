@@ -100,6 +100,9 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
           <span class="badge">{p.categorie_nom}</span>
           {p.nature === 'demande' && <span class="badge">Demande</span>}
           {!!p.sponsorise && <span class="badge badge--noir">Sponsorisé</span>}
+          {p.verification === 'verifiee' && (
+            <span class="badge badge--verifiee fiche__verifiee">✓ Vérifiée par Carnet Hebdo</span>
+          )}
         </p>
         <h1 id="fiche-titre" class="fiche__titre">{p.titre}</h1>
 
@@ -423,6 +426,10 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
+  }
+  /* Badge « Vérifiée » aligné à droite de la ligne des badges */
+  .fiche__verifiee {
+    margin-left: auto;
   }
   .fiche__titre {
     font-size: var(--fs-h2);

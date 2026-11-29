@@ -293,4 +293,14 @@ export const MIGRATIONS: Migration[] = [
     PRIMARY KEY (publication_id, empreinte, jour)
   ) WITHOUT ROWID;
   `,
+
+  /* ------------------------------------------------------------------ */
+  /* 10 — Annonces vérifiées par l'équipe (badge vert « Vérifiée »)       */
+  /* ------------------------------------------------------------------ */
+  `
+  ALTER TABLE publications ADD COLUMN verification TEXT NOT NULL DEFAULT 'aucune'
+    CHECK (verification IN ('aucune', 'demandee', 'verifiee', 'refusee'));
+  ALTER TABLE publications ADD COLUMN verifiee_le TEXT;
+  CREATE INDEX idx_publications_verification ON publications(verification);
+  `,
 ];

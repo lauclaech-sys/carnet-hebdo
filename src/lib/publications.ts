@@ -198,6 +198,8 @@ export interface DonneesPublication {
   contact_telephone: string | null;
   contact_whatsapp: string | null;
   contact_email: string | null;
+  /** L'annonceur demande la vérification de l'annonce par l'équipe. */
+  demande_verification: boolean;
 }
 
 function valeurs(d: DonneesPublication) {
@@ -221,6 +223,7 @@ function valeurs(d: DonneesPublication) {
     contact_telephone: d.contact_telephone,
     contact_whatsapp: d.contact_whatsapp,
     contact_email: d.contact_email,
+    verification: d.demande_verification ? 'demandee' : 'aucune',
   };
 }
 
@@ -230,9 +233,9 @@ export function creerPublication(d: DonneesPublication, utilisateurId: number): 
     const r = db()
       .prepare(
         `INSERT INTO publications (slug, utilisateur_id, type, nature, categorie_id, ville_id, quartier, titre, description,
-          prix, prix_avant, prix_a_debattre, enseigne, avantage, conditions, lien, date_fin, contact_telephone, contact_whatsapp, contact_email)
+          prix, prix_avant, prix_a_debattre, enseigne, avantage, conditions, lien, date_fin, contact_telephone, contact_whatsapp, contact_email, verification)
          VALUES (:slug, :utilisateur_id, :type, :nature, :categorie_id, :ville_id, :quartier, :titre, :description,
-          :prix, :prix_avant, :prix_a_debattre, :enseigne, :avantage, :conditions, :lien, :date_fin, :contact_telephone, :contact_whatsapp, :contact_email)`,
+          :prix, :prix_avant, :prix_a_debattre, :enseigne, :avantage, :conditions, :lien, :date_fin, :contact_telephone, :contact_whatsapp, :contact_email, :verification)`,
       )
       .run({ ...valeurs(d), slug: `tmp-${crypto.randomUUID()}`, utilisateur_id: utilisateurId });
     const id = Number(r.lastInsertRowid);
@@ -252,10 +255,27 @@ export function modifierPublication(id: number, d: DonneesPublication, statutApr
         quartier = :quartier, titre = :titre, description = :description, prix = :prix, prix_avant = :prix_avant, prix_a_debattre = :prix_a_debattre,
         enseigne = :enseigne, avantage = :avantage, conditions = :conditions, lien = :lien, date_fin = :date_fin,
         contact_telephone = :contact_telephone, contact_whatsapp = :contact_whatsapp, contact_email = :contact_email,
+        -- Toute modification d'une annonce vérifiée demande une nouvelle vérification.
+        verification = :verification, verifiee_le = NULL,
         modifie_le = datetime('now') WHERE id = :id`,
     )
     .run({ ...valeurs(d), id });
   if (statutApres) changerStatut(id, statutApres);
+}
+
+/**
+ * Décision de l'équipe sur une annonce dont la vérification est demandée :
+ * certifiée (badge vert) ou validée sans badge. Dans les deux cas, l'annonce est publiée.
+ */
+export function decisionVerification(id: number, certifiee: boolean): void {
+  db()
+    .prepare(
+      `UPDATE publications SET verification = :verification,
+         verifiee_le = CASE WHEN :verification = 'verifiee' THEN datetime('now') ELSE NULL END
+       WHERE id = :id`,
+    )
+    .run({ id, verification: certifiee ? 'verifiee' : 'refusee' });
+  changerStatut(id, 'publiee');
 }
 
 export function changerStatut(id: number, statut: StatutPublication, motifRefus?: string): void {

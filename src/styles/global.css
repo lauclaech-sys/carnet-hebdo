@@ -393,7 +393,9 @@ fieldset > legend {
 .badge--noir { background: var(--color-noir); color: var(--color-blanc); border-color: var(--color-noir); }
 .badge--succes { background: var(--color-succes-fond); color: var(--color-succes); border-color: currentColor; }
 .badge--erreur { background: var(--color-erreur-fond); color: var(--color-erreur); border-color: currentColor; }
-.badge--attente { background: var(--color-jaune-pale); color: var(--color-texte); border-color: var(--color-jaune-soutenu); }
+/* Annonce vérifiée par l'équipe : vert, texte blanc (contraste AA) */
+.badge--verifiee { background: var(--color-succes); color: var(--color-blanc); border-color: var(--color-succes); }
+.badge--attente {background: var(--color-jaune-pale); color: var(--color-texte); border-color: var(--color-jaune-soutenu); }
 
 /* ---------- Tableaux (administration, espace) ---------- */
 .tableau-conteneur {

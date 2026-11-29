@@ -233,6 +233,21 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
       erreur={erreurs.contact_email} />
   </section>
 
+  <!-- 6. Vérification par l'équipe -->
+  <section class="carte-formulaire bloc bloc--verification" aria-labelledby="bloc-verification">
+    <h2 id="bloc-verification" class="bloc__titre"><span class="bloc__num" aria-hidden="true">6</span> Vérification (facultatif)</h2>
+    <label class="case case--haute">
+      <input type="checkbox" name="demande_verification" checked={v.demande_verification === 'on'} aria-describedby="verification-aide" />
+      <span>Je souhaite que mon annonce soit <strong>vérifiée par l’équipe Carnet Hebdo</strong>.</span>
+    </label>
+    <p class="aide" id="verification-aide">
+      L’équipe contrôle la fiabilité de l’annonce sous <strong>24 à 48 heures</strong> ; l’annonce reste en attente
+      pendant ce temps. Si elle est jugée fiable, elle affiche le badge vert
+      <span class="badge badge--verifiee">✓ Vérifiée</span> qui rassure les acheteurs. Toute modification ultérieure
+      entraîne une nouvelle vérification.
+    </p>
+  </section>
+
   <div class="formulaire-publication__actions">
     <div class="progression" hidden data-progression>
       <label for="progression-envoi">Envoi en cours…</label>
@@ -515,6 +530,17 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
     height: 120px;
     object-fit: cover;
     border-radius: var(--radius-button);
+  }
+  .bloc--verification {
+    border-left: 4px solid var(--color-succes);
+  }
+  .case--haute {
+    align-items: flex-start;
+    min-height: auto;
+    margin-bottom: var(--space-1);
+  }
+  .case--haute input {
+    margin-top: 2px;
   }
   .cases-prix {
     justify-content: flex-end;

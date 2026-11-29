@@ -1,7 +1,8 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import BadgeStatut from '../../components/ui/BadgeStatut.astro';
-import { changerStatut, compterParStatut, parId, parStatut } from '../../lib/publications';
+import { changerStatut, compterParStatut, decisionVerification, parId, parStatut } from '../../lib/publications';
+import { db } from '../../lib/db';
 import { compterSignalementsOuverts } from '../../lib/interactions';
 import { moderationAPriori } from '../../lib/moderation';
 import { definirFlash, lireFlash } from '../../lib/flash';
@@ -12,7 +13,16 @@ if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const p = parId(Number(form.get('id')));
   const action = String(form.get('action'));
-  if (p && (action === 'valider' || action === 'refuser' || action === 'cloturer')) {
+  if (p && (action === 'certifier' || action === 'valider_sans_badge')) {
+    decisionVerification(p.id, action === 'certifier');
+    definirFlash(Astro.cookies, {
+      type: 'succes',
+      message:
+        action === 'certifier'
+          ? `« ${p.titre} » est publiée avec le badge « Vérifiée ».`
+          : `« ${p.titre} » est publiée, sans le badge « Vérifiée ».`,
+    });
+  } else if (p && (action === 'valider' || action === 'refuser' || action === 'cloturer')) {
     const statut = ({ valider: 'publiee', refuser: 'refusee', cloturer: 'cloturee' } as const)[action];
     changerStatut(p.id, statut, String(form.get('motif') ?? '').trim() || undefined);
     definirFlash(Astro.cookies, { type: 'succes', message: `« ${p.titre} » : ${LIBELLES_STATUT[statut].toLowerCase()}.` });
@@ -25,12 +35,16 @@ const filtre = (STATUTS.find((s) => s === Astro.url.searchParams.get('statut')) 
 const compteurs = compterParStatut();
 const publications = parStatut(filtre);
 const signalements = compterSignalementsOuverts();
+const aVerifier = (
+  db().prepare("SELECT COUNT(*) AS n FROM publications WHERE verification = 'demandee' AND statut = 'en_attente'").get() as { n: number }
+).n;
 const flash = lireFlash(Astro.cookies);
 ---
 
 <AdminLayout titre="Modération des publications" flash={flash}>
   <ul class="stats">
     <li><strong>{compteurs.en_attente}</strong> en attente</li>
+    <li class="stat--verif"><strong>{aVerifier}</strong> vérification{aVerifier > 1 ? 's' : ''} demandée{aVerifier > 1 ? 's' : ''} (24 à 48 h)</li>
     <li><strong>{compteurs.publiee}</strong> publiées</li>
     <li><a href="/admin/signalements"><strong>{signalements}</strong> signalement{signalements > 1 ? 's' : ''} ouvert{signalements > 1 ? 's' : ''}</a></li>
   </ul>
@@ -78,10 +92,30 @@ const flash = lireFlash(Astro.cookies);
                 </td>
                 <td>{p.auteur_nom}</td>
                 <td>{formatDate(p.modifie_le)}</td>
-                <td><BadgeStatut statut={p.statut} /></td>
+                <td>
+                  <BadgeStatut statut={p.statut} />
+                  {p.verification === 'demandee' && <span class="badge badge--attente">Vérification demandée</span>}
+                  {p.verification === 'verifiee' && <span class="badge badge--verifiee">✓ Vérifiée</span>}
+                </td>
                 <td>
                   <div class="admin-actions">
-                    {p.statut !== 'publiee' && (
+                    {p.statut !== 'publiee' && p.verification === 'demandee' && (
+                      <>
+                        <form method="post">
+                          <input type="hidden" name="id" value={p.id} />
+                          <button name="action" value="certifier" class="bouton bouton--principal bouton--petit">
+                            ✓ Valider et certifier<span class="visuellement-cache"> « {p.titre} »</span>
+                          </button>
+                        </form>
+                        <form method="post">
+                          <input type="hidden" name="id" value={p.id} />
+                          <button name="action" value="valider_sans_badge" class="bouton bouton--secondaire bouton--petit">
+                            Valider sans badge<span class="visuellement-cache"> « {p.titre} »</span>
+                          </button>
+                        </form>
+                      </>
+                    )}
+                    {p.statut !== 'publiee' && p.verification !== 'demandee' && (
                       <form method="post">
                         <input type="hidden" name="id" value={p.id} />
                         <button name="action" value="valider" class="bouton bouton--principal bouton--petit">
@@ -136,6 +170,9 @@ const flash = lireFlash(Astro.cookies);
     border: var(--border);
     border-left: 4px solid var(--color-jaune);
     border-radius: var(--radius-card);
+  }
+  .stats .stat--verif {
+    border-left-color: var(--color-succes);
   }
   .stats strong {
     font-family: var(--font-heading);
