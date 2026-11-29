@@ -9,6 +9,7 @@ import { arbreCategories, listerVilles, compterParRubrique } from '../lib/refere
 import { dernieres } from '../lib/publications';
 import { idsFavoris } from '../lib/interactions';
 import { lireFlash } from '../lib/flash';
+import { pagesReseaux } from '../data/reseaux';
 
 const villes = listerVilles();
 const categoriesAnnonces = arbreCategories('annonce');
@@ -31,7 +32,21 @@ const etapes = [
   classeCorps="page-accueil"
   jsonLd={{
     '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': new URL('/#organisation', Astro.site ?? Astro.url).href,
+        name: 'Carnet Hebdo',
+        url: new URL('/', Astro.site ?? Astro.url).href,
+        logo: new URL('/logo/logo-carnet-hebdo.jpg', Astro.site ?? Astro.url).href,
+        description: 'Journal d’annonces et de bons plans au Congo-Brazzaville',
+        areaServed: { '@type': 'Country', name: 'République du Congo' },
+        sameAs: pagesReseaux().map((r) => r.url).filter(Boolean),
+      },
+      {
     '@type': 'WebSite',
+    publisher: { '@id': new URL('/#organisation', Astro.site ?? Astro.url).href },
+    inLanguage: 'fr',
     name: 'Carnet Hebdo',
     description: 'Le journal d’annonces et de bons plans au Congo-Brazzaville',
     url: new URL('/', Astro.site ?? Astro.url).href,
@@ -40,6 +55,8 @@ const etapes = [
       target: new URL('/annonces?q={q}', Astro.site ?? Astro.url).href.replace('%7Bq%7D', '{q}'),
       'query-input': 'required name=q',
     },
+      },
+    ],
   }}
 >
   <div class="accueil-haut">

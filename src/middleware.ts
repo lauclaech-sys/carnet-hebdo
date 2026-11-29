@@ -8,6 +8,17 @@ const PRIVEES = ['/publier', '/mon-espace'];
 let dernierepurge = 0;
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
+  // Une seule adresse pour Google : www.carnethebdo.com → carnethebdo.com (redirection permanente).
+  const hoteDemande = (ctx.request.headers.get('x-forwarded-host')?.split(',')[0] ?? ctx.request.headers.get('host') ?? ctx.url.host)
+    .trim()
+    .toLowerCase();
+  if (ctx.site && hoteDemande === `www.${ctx.site.host}` && (ctx.request.method === 'GET' || ctx.request.method === 'HEAD')) {
+    return new Response(null, {
+      status: 301,
+      headers: { location: new URL(ctx.url.pathname + ctx.url.search, ctx.site).href },
+    });
+  }
+
   if (!origineAutorisee(ctx.request, ctx.url, ctx.site)) {
     return new Response('Envoi de formulaire refusé : origine non autorisée.', {
       status: 403,

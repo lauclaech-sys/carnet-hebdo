@@ -30,8 +30,18 @@ export function chargerFiche(Astro: AstroGlobal, type: TypePublication) {
   const image = photos[0] ? urlPhoto(photos[0].fichier, 'l') : undefined;
   const url = new URL(urlPublication(p), Astro.site ?? Astro.url).href;
 
-  const jsonLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
+  const absolu = (chemin: string) => new URL(chemin, Astro.site ?? Astro.url).href;
+  const liste = type === 'bon_plan' ? { chemin: '/bons-plans', nom: 'Bons plans' } : { chemin: '/annonces', nom: 'Annonces' };
+  // Fil d'Ariane : Accueil › Annonces › Rubrique › Catégorie › Publication.
+  const ariane = [
+    { nom: 'Accueil', url: absolu('/') },
+    { nom: liste.nom, url: absolu(liste.chemin) },
+    ...(p.rubrique_slug && p.rubrique_nom ? [{ nom: p.rubrique_nom, url: absolu(`${liste.chemin}?categorie=${p.rubrique_slug}`) }] : []),
+    { nom: p.categorie_nom, url: absolu(`${liste.chemin}?categorie=${p.categorie_slug}`) },
+    { nom: p.titre, url },
+  ];
+
+  const offre: Record<string, unknown> = {
     '@type': 'Offer',
     name: p.titre,
     description: extrait(p.description, 300),
@@ -44,6 +54,17 @@ export function chargerFiche(Astro: AstroGlobal, type: TypePublication) {
     ...(p.date_fin && { validThrough: p.date_fin }),
     ...(image && { image: new URL(image, Astro.site ?? Astro.url).href }),
     ...(p.enseigne && { offeredBy: { '@type': 'Organization', name: p.enseigne } }),
+  };
+
+  const jsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      offre,
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: ariane.map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.nom, item: e.url })),
+      },
+    ],
   };
 
   return {

@@ -20,7 +20,9 @@ interface Props {
   description?: string;
   /** Image de partage (URL absolue ou chemin). */
   image?: string;
-  /** Empêche l'indexation (pages privées, formulaires). */
+  /** URL canonique (chemin, avec paramètres éventuels) ; par défaut le chemin de la page. */
+  canonique?: string;
+  /** Empêche l'indexation (pages privées, formulaires, listes vides). */
   noindex?: boolean;
   type?: 'website' | 'article';
   /** Données structurées JSON-LD. */
@@ -34,6 +36,7 @@ const {
   titre,
   description = `Carnet Hebdo — ${SLOGAN}. Publiez et trouvez des annonces et des bons plans à Brazzaville, Pointe-Noire et partout au Congo.`,
   image = '/og-carnet-hebdo.jpg',
+  canonique: cheminCanonique,
   noindex = false,
   type = 'website',
   jsonLd,
@@ -44,7 +47,7 @@ const {
 const flashRestant = lireFlash(Astro.cookies);
 
 const titreComplet =titre === 'Accueil' ? `Carnet Hebdo — ${SLOGAN}` : `${titre} | Carnet Hebdo`;
-const canonique = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
+const canonique = new URL(cheminCanonique ?? Astro.url.pathname, Astro.site ?? Astro.url).href;
 const imageAbsolue = new URL(image, Astro.site ?? Astro.url).href;
 ---
 
@@ -56,7 +59,7 @@ const imageAbsolue = new URL(image, Astro.site ?? Astro.url).href;
     <title>{titreComplet}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonique} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {noindex && <meta name="robots" content="noindex, follow" />}
     {GOOGLE_SITE_VERIFICATION && <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />}
     <meta name="theme-color" content="#151515" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
