@@ -430,3 +430,68 @@ export function completerCategories(base: DatabaseSync): void {
     supprimer.run(ancien);
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Migration 12 : chantier, installation TV, vide-greniers, déménagement        */
+/* -------------------------------------------------------------------------- */
+
+const AJOUTS_12: Record<string, SousCategorie[]> = {
+  'materiaux-et-recuperation': [
+    { nom: 'Sable, gravier et concassé', description: 'Sable, gravier, concassé, pierres, moellons, latérite' },
+    { nom: 'Équipements de sécurité et tenues de travail', description: 'Casques de sécurité, combinaisons, gilets, gants, chaussures de sécurité' },
+  ],
+  'maison-et-jardin': [
+    { nom: 'Vide-greniers et lots divers', usage: 'tous', description: 'Vide-greniers, brocantes, lots d’objets, déstockage de particuliers' },
+  ],
+  services: [
+    { nom: 'Peinture, carrelage et maçonnerie', description: 'Peintre, carreleur, maçon, travaux de finition' },
+    { nom: 'Installation TV, Canal+ et IPTV', description: 'Installation Canal+, IPTV, paraboles, antennes, pose de supports de télévision' },
+  ],
+};
+
+/** Noms corrigés (le slug ne change pas, les liens restent valables). */
+const RENOMMAGES_12: Record<string, { nom: string; description: string }> = {
+  'materiaux-et-recuperation': {
+    nom: 'Matériaux, chantier et récupération',
+    description: 'Matériaux de construction, sable, équipements de chantier, ferraille, casiers et bouteilles',
+  },
+  // Le déménagement est regroupé dans les services (plus de doublon avec l'immobilier).
+  'services-immobiliers-et-demenagement': {
+    nom: 'Services immobiliers',
+    description: 'Agences immobilières, gestion locative, estimation',
+  },
+  'livraison-et-transport': {
+    nom: 'Livraison, transport et déménagement',
+    description: 'Livraison, coursiers, transport de marchandises, déménagement, déménageurs',
+  },
+};
+
+const MOTS_CLES_12: Record<string, string> = {
+  electromenager: 'Machine à laver (lave-linge), réfrigérateur, congélateur, four, cuisinière, micro-ondes, aspirateur, lave-vaisselle…',
+  decoration: 'Rideaux, voilages et stores, tapis, miroirs, lampes, lampadaires, appliques, horloges, tableaux, vases…',
+  ameublement: 'Canapés (cuir, tissu), chaises (y compris en plastique), tables, armoires, buffets, lits, tabourets, bancs, fauteuils, meubles de cuisine…',
+  'materiaux-de-construction': 'Sacs de ciment, fer à béton, tôles, briques, parpaings, bois de coffrage',
+  plomberie: 'Plombier : installation, fuites, sanitaires, chauffe-eau',
+};
+
+export function completerCategories12(base: DatabaseSync): void {
+  const trouver = base.prepare('SELECT id, ordre, usage FROM categories WHERE slug = ?');
+  const maxOrdre = base.prepare('SELECT MAX(ordre) AS m FROM categories WHERE parent_id = ?');
+  const inserer = base.prepare(
+    'INSERT INTO categories (slug, nom, description, usage, ordre, parent_id, active) VALUES (?, ?, ?, ?, ?, ?, 1)',
+  );
+  for (const [slugParent, enfants] of Object.entries(AJOUTS_12)) {
+    const parent = trouver.get(slugParent) as { id: number; ordre: number; usage: Usage } | undefined;
+    if (!parent) continue;
+    let ordre = ((maxOrdre.get(parent.id) as { m: number | null }).m ?? parent.ordre) + 1;
+    for (const e of enfants) {
+      const slug = e.slug ?? slugifier(e.nom);
+      if (trouver.get(slug)) continue;
+      inserer.run(slug, e.nom, e.description ?? null, e.usage ?? parent.usage, ordre++, parent.id);
+    }
+  }
+  const renommer = base.prepare('UPDATE categories SET nom = ?, description = ? WHERE slug = ?');
+  for (const [slug, r] of Object.entries(RENOMMAGES_12)) renommer.run(r.nom, r.description, slug);
+  const majDescription = base.prepare('UPDATE categories SET description = ? WHERE slug = ?');
+  for (const [slug, d] of Object.entries(MOTS_CLES_12)) majDescription.run(d, slug);
+}
