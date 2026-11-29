@@ -3,6 +3,7 @@
  * Carte d'annonce ou de bon plan (charte §5) : photo 4:3, catégorie, titre,
  * prix en FCFA, ville, date, favoris, mentions « Sponsorisé », « Nouveau », « Offre expirée ».
  */
+import EtoilesNote from '../ui/EtoilesNote.astro';
 import type { Publication } from '../../lib/types';
 import { urlPublication } from '../../lib/types';
 import { srcsetPhoto, urlPhoto } from '../../lib/photos';
@@ -134,6 +135,9 @@ const lien = urlPublication(p);
         <span>
           {p.vues} vue{p.vues > 1 ? 's' : ''}
         </span>
+      </li>
+      <li class="carte__note">
+        <EtoilesNote moyenne={p.note_moyenne ?? null} nombre={p.note_nombre ?? 0} compacte />
       </li>
     </ul>
   </div>

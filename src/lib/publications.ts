@@ -10,6 +10,8 @@ const SELECT = `
     c.nom AS categorie_nom, c.slug AS categorie_slug, cp.nom AS rubrique_nom, cp.slug AS rubrique_slug,
     v.nom AS ville_nom, v.slug AS ville_slug,
     u.nom_affiche AS auteur_nom, u.type_compte AS auteur_type, u.cree_le AS auteur_depuis,
+    (SELECT ROUND(AVG(e.note), 1) FROM evaluations e WHERE e.annonceur_id = p.utilisateur_id) AS note_moyenne,
+    (SELECT COUNT(*) FROM evaluations e WHERE e.annonceur_id = p.utilisateur_id) AS note_nombre,
     (SELECT ph.fichier FROM photos ph WHERE ph.publication_id = p.id ORDER BY ph.ordre, ph.id LIMIT 1) AS photo_fichier,
     EXISTS (SELECT 1 FROM mises_en_avant m WHERE m.publication_id = p.id AND m.statut = 'active'
             AND m.fin > datetime('now')) AS sponsorise,

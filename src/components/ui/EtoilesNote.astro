@@ -1,36 +1,44 @@
 ---
 /**
  * Note moyenne d'un annonceur, affichée en étoiles (de 0 à 5, au dixième près).
+ * Variante « compacte » pour les cartes : petites étoiles et texte court.
  */
 interface Props {
   moyenne: number | null;
   nombre: number;
+  compacte?: boolean;
 }
 
-const { moyenne, nombre } = Astro.props;
+const { moyenne, nombre, compacte = false } = Astro.props;
 const etoiles = [1, 2, 3, 4, 5];
+const taille = compacte ? 14 : 20;
 const chiffre = moyenne?.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const avis = `${nombre} évaluation${nombre > 1 ? 's' : ''}`;
-const libelle = moyenne === null ? 'Pas encore évalué' : `Note : ${chiffre} sur 5, ${avis}`;
+const libelle =
+  moyenne === null
+    ? compacte
+      ? 'Annonceur pas encore évalué'
+      : 'Pas encore évalué'
+    : `${compacte ? 'Annonceur noté' : 'Note :'} ${chiffre} sur 5, ${avis}`;
 const remplissage = moyenne === null ? 0 : (moyenne / 5) * 100;
 const ETOILE = 'M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z';
 ---
 
-<span class="note">
+<span class:list={['note', { 'note--compacte': compacte }]}>
   <span class="note__etoiles" role="img" aria-label={libelle}>
     <span class="note__rang note__rang--vide" aria-hidden="true">
-      {etoiles.map(() => <svg viewBox="0 0 24 24" width="20" height="20"><path d={ETOILE} /></svg>)}
+      {etoiles.map(() => <svg viewBox="0 0 24 24" width={taille} height={taille}><path d={ETOILE} /></svg>)}
     </span>
     <span class="note__rang note__rang--plein" aria-hidden="true" style={`--remplissage: ${remplissage}%`}>
-      {etoiles.map(() => <svg viewBox="0 0 24 24" width="20" height="20"><path d={ETOILE} /></svg>)}
+      {etoiles.map(() => <svg viewBox="0 0 24 24" width={taille} height={taille}><path d={ETOILE} /></svg>)}
     </span>
   </span>
   {
     moyenne === null ? (
-      <span class="texte-secondaire" aria-hidden="true">Pas encore évalué</span>
+      <span class="texte-secondaire" aria-hidden="true">{compacte ? 'Aucun avis' : 'Pas encore évalué'}</span>
     ) : (
       <span aria-hidden="true">
-        <strong>{chiffre}</strong> <span class="texte-secondaire">({avis})</span>
+        <strong>{chiffre}</strong> <span class="texte-secondaire">({compacte ? nombre : avis})</span>
       </span>
     )
   }
@@ -45,6 +53,10 @@ const ETOILE = 'M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08
     margin: var(--space-1) 0 0;
     font-size: var(--fs-small);
   }
+  .note--compacte {
+    gap: 4px;
+    margin: 0;
+  }
   .note__etoiles {
     position: relative;
     display: inline-block;
@@ -53,6 +65,9 @@ const ETOILE = 'M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08
   .note__rang {
     display: inline-flex;
     gap: 2px;
+  }
+  .note--compacte .note__rang {
+    gap: 1px;
   }
   .note__rang svg {
     flex-shrink: 0;

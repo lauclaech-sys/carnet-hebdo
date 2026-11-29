@@ -101,6 +101,10 @@ export interface Publication {
   auteur_nom: string;
   auteur_type: 'particulier' | 'professionnel';
   auteur_depuis: string;
+  /** Note moyenne de l'annonceur (1 à 5, au dixième) ; null s'il n'a pas encore été évalué. */
+  note_moyenne: number | null;
+  /** Nombre d'évaluations reçues par l'annonceur. */
+  note_nombre: number;
   photo_fichier: string | null;
   sponsorise: number;
   /** La publication a une vidéo (0 ou 1). */
