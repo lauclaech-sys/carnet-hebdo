@@ -145,14 +145,27 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
       photos.length > 0 && (
         <fieldset>
           <legend>Photos actuelles</legend>
-          <ul class="photos-actuelles">
+          <p class="aide aide--tri" data-aide-tri hidden>
+            Faites glisser une photo pour changer l’ordre, ou utilisez les flèches. La première est la photo principale.
+          </p>
+          <ul class="vignettes" data-photos-actuelles>
             {photos.map((ph, i) => (
-              <li>
-                <img src={urlPhoto(ph.fichier, 's')} width="160" height="120" alt={`Photo ${i + 1}`} />
-                <label class="case">
-                  <input type="checkbox" name="supprimer_photo" value={ph.id} />
-                  Supprimer
-                </label>
+              <li class="vignette" data-vignette>
+                <img src={urlPhoto(ph.fichier, 's')} width="160" height="120" alt={`Photo ${i + 1}`} draggable="false" />
+                {/* L'ordre des champs cachés donne l'ordre des photos au serveur. */}
+                <input type="hidden" name="ordre_photo" value={ph.id} />
+                <div class="vignette__actions">
+                  <button type="button" class="vignette__bouton" data-gauche hidden aria-label={`Déplacer la photo ${i + 1} vers la gauche`}>
+                    <Icone nom="precedent" taille={20} />
+                  </button>
+                  <button type="button" class="vignette__bouton" data-droite hidden aria-label={`Déplacer la photo ${i + 1} vers la droite`}>
+                    <Icone nom="suivant" taille={20} />
+                  </button>
+                  <label class="case vignette__supprimer">
+                    <input type="checkbox" name="supprimer_photo" value={ph.id} data-supprimer-photo />
+                    Supprimer
+                  </label>
+                </div>
               </li>
             ))}
           </ul>
@@ -179,7 +192,28 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
       />
       {erreurs.photos && <p class="erreur-champ" id="photos-erreur">{erreurs.photos}</p>}
       <p class="erreur-champ" data-erreur-photos aria-live="polite"></p>
-      <ul class="apercu-photos" data-apercu-photos aria-label="Aperçu des photos sélectionnées"></ul>
+      <p class="aide aide--tri" data-aide-nouvelles hidden>
+        Faites glisser une photo pour changer l’ordre, ou utilisez les flèches. Vous pouvez ajouter d’autres photos avec le bouton ci-dessus.
+      </p>
+      <ul class="vignettes" data-apercu-photos aria-label="Photos sélectionnées"></ul>
+      <p class="visuellement-cache" aria-live="polite" data-annonce-photos></p>
+      <template data-modele-vignette>
+        <li class="vignette" data-vignette>
+          <img src="" alt="" width="160" height="120" draggable="false" />
+          <span class="vignette__poids"></span>
+          <div class="vignette__actions">
+            <button type="button" class="vignette__bouton" data-gauche aria-label="Déplacer vers la gauche">
+              <Icone nom="precedent" taille={20} />
+            </button>
+            <button type="button" class="vignette__bouton" data-droite aria-label="Déplacer vers la droite">
+              <Icone nom="suivant" taille={20} />
+            </button>
+            <button type="button" class="vignette__bouton vignette__bouton--retirer" data-retirer aria-label="Retirer cette photo">
+              <Icone nom="fermer" taille={20} />
+            </button>
+          </div>
+        </li>
+      </template>
     </div>
 
     <!-- Vidéo courte -->
@@ -296,35 +330,170 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
     radios.forEach((r) => r.addEventListener('change', appliquerType));
     appliquerType();
 
-    /* ---------- Aperçu des photos ---------- */
+    /* ---------- Photos : retrait et changement d'ordre (glisser-déposer ou flèches) ---------- */
     const champ = form.querySelector<HTMLInputElement>('[data-champ-photos]')!;
     const apercu = form.querySelector<HTMLUListElement>('[data-apercu-photos]')!;
     const erreurPhotos = form.querySelector<HTMLElement>('[data-erreur-photos]')!;
-    champ.addEventListener('change', () => {
+    const annonce = form.querySelector<HTMLElement>('[data-annonce-photos]')!;
+    const modele = form.querySelector<HTMLTemplateElement>('[data-modele-vignette]')!;
+    const actuelles = form.querySelector<HTMLUListElement>('[data-photos-actuelles]');
+    const peutModifierFichiers = typeof DataTransfer !== 'undefined';
+
+    /**
+     * Rend une liste de vignettes réordonnable : glisser avec la souris ou le doigt
+     * (Pointer Events), ou boutons flèches (clavier, lecteurs d'écran).
+     */
+    const rendreTriable = (liste: HTMLUListElement, apresChangement: () => void) => {
+      const vignettes = () => Array.from(liste.querySelectorAll<HTMLLIElement>(':scope > [data-vignette]'));
+      const deplacer = (li: HTMLLIElement, sens: -1 | 1) => {
+        const voisine = sens < 0 ? li.previousElementSibling : li.nextElementSibling;
+        if (!voisine) return;
+        liste.insertBefore(li, sens < 0 ? voisine : voisine.nextElementSibling);
+        const position = vignettes().indexOf(li);
+        apresChangement();
+        // La liste a pu être redessinée : on retrouve la vignette par sa position.
+        vignettes()[position]?.querySelector<HTMLButtonElement>(sens < 0 ? '[data-gauche]' : '[data-droite]')?.focus();
+        annonce.textContent = `Photo déplacée en position ${position + 1} sur ${vignettes().length}.`;
+      };
+      liste.addEventListener('click', (e) => {
+        const bouton = (e.target as HTMLElement).closest('button');
+        const li = bouton?.closest<HTMLLIElement>('[data-vignette]');
+        if (!bouton || !li) return;
+        if (bouton.hasAttribute('data-gauche')) deplacer(li, -1);
+        if (bouton.hasAttribute('data-droite')) deplacer(li, 1);
+      });
+
+      let enCours: HTMLLIElement | null = null;
+      liste.addEventListener('pointerdown', (e) => {
+        const cible = e.target as HTMLElement;
+        if (cible.closest('button, input, label') || e.button !== 0) return;
+        const li = cible.closest<HTMLLIElement>('[data-vignette]');
+        if (!li) return;
+        e.preventDefault();
+        enCours = li;
+        li.setPointerCapture(e.pointerId);
+        li.classList.add('vignette--glissee');
+      });
+      liste.addEventListener('pointermove', (e) => {
+        if (!enCours) return;
+        // Vignette survolée (hors celle qu'on déplace) : on insère avant ou après selon la moitié survolée.
+        const survolee = vignettes().find((v) => {
+          if (v === enCours) return false;
+          const r = v.getBoundingClientRect();
+          return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        });
+        if (!survolee) return;
+        const r = survolee.getBoundingClientRect();
+        const apres = e.clientX > r.left + r.width / 2;
+        const reference = apres ? survolee.nextElementSibling : survolee;
+        if (reference !== enCours) liste.insertBefore(enCours, reference);
+      });
+      const terminer = () => {
+        if (!enCours) return;
+        enCours.classList.remove('vignette--glissee');
+        const position = vignettes().indexOf(enCours);
+        enCours = null;
+        apresChangement();
+        annonce.textContent = `Photo placée en position ${position + 1} sur ${vignettes().length}.`;
+      };
+      liste.addEventListener('pointerup', terminer);
+      liste.addEventListener('pointercancel', terminer);
+    };
+
+    /** Marque la première vignette visible comme photo principale. */
+    const marquerPrincipale = (liste: HTMLUListElement) => {
+      liste.querySelectorAll('[data-vignette]').forEach((li, i) => li.classList.toggle('vignette--principale', i === 0));
+    };
+
+    // Photos déjà en ligne (page « Modifier ») : boutons flèches révélés, ordre envoyé via les champs cachés.
+    if (actuelles) {
+      actuelles.querySelectorAll<HTMLButtonElement>('[data-gauche], [data-droite]').forEach((b) => (b.hidden = false));
+      form.querySelector<HTMLElement>('[data-aide-tri]')!.hidden = false;
+      const majActuelles = () => {
+        marquerPrincipale(actuelles);
+        actuelles.querySelectorAll('[data-vignette]').forEach((li) => {
+          const coche = li.querySelector<HTMLInputElement>('[data-supprimer-photo]')!;
+          li.classList.toggle('vignette--a-supprimer', coche.checked);
+        });
+      };
+      rendreTriable(actuelles, majActuelles);
+      actuelles.addEventListener('change', () => {
+        majActuelles();
+        rendrePhotos();
+      });
+      majActuelles();
+    }
+
+    // Nouvelles photos : on garde la liste en mémoire pour pouvoir en ajouter, en retirer et les réordonner.
+    let fichiers: File[] = [];
+    const placesDisponibles = () => {
+      const supprimees = actuelles ? actuelles.querySelectorAll('[data-supprimer-photo]:checked').length : 0;
+      return Number(champ.dataset.max ?? 5) + supprimees;
+    };
+    /** Recopie la liste en mémoire dans le champ fichier, qui est ce que le formulaire envoie. */
+    const synchroniser = () => {
+      if (!peutModifierFichiers) return;
+      const dt = new DataTransfer();
+      fichiers.forEach((f) => dt.items.add(f));
+      champ.files = dt.files;
+    };
+    const rendrePhotos = () => {
       apercu.replaceChildren();
-      erreurPhotos.textContent = '';
-      const max = Number(champ.dataset.max ?? 5);
-      const fichiers = Array.from(champ.files ?? []);
+      const max = placesDisponibles();
       if (fichiers.length > max) {
-        erreurPhotos.textContent = `Vous pouvez ajouter ${max} photo(s) au maximum : seules les ${max} premières seront gardées.`;
+        erreurPhotos.textContent = `${max} nouvelle(s) photo(s) au maximum : les dernières ont été retirées.`;
+        fichiers = fichiers.slice(0, max);
       }
-      fichiers.slice(0, max).forEach((f, i) => {
-        const li = document.createElement('li');
-        const img = document.createElement('img');
+      fichiers.forEach((f, i) => {
+        const li = modele.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+        li.dataset.index = String(i);
+        const img = li.querySelector('img')!;
         img.src = URL.createObjectURL(f);
-        img.alt = `Aperçu ${i + 1} : ${f.name}`;
-        img.width = 160;
-        img.height = 120;
+        img.alt = `Nouvelle photo ${i + 1} : ${f.name}`;
         img.onload = () => URL.revokeObjectURL(img.src);
-        const legende = document.createElement('span');
-        legende.textContent = `${(f.size / 1024 / 1024).toFixed(1)} Mo`;
+        const poids = li.querySelector<HTMLElement>('.vignette__poids')!;
+        poids.textContent = `${(f.size / 1024 / 1024).toFixed(1)} Mo`;
         if (f.size > 10 * 1024 * 1024) {
-          legende.textContent += ' — trop lourde (10 Mo max.)';
-          legende.className = 'erreur-champ';
+          poids.textContent += ' — trop lourde (10 Mo max.)';
+          poids.classList.add('erreur-champ');
         }
-        li.append(img, legende);
+        li.querySelector('[data-gauche]')!.setAttribute('aria-label', `Déplacer la nouvelle photo ${i + 1} vers la gauche`);
+        li.querySelector('[data-droite]')!.setAttribute('aria-label', `Déplacer la nouvelle photo ${i + 1} vers la droite`);
+        li.querySelector('[data-retirer]')!.setAttribute('aria-label', `Retirer la nouvelle photo ${i + 1} (${f.name})`);
+        if (!peutModifierFichiers) li.querySelector('.vignette__actions')!.remove();
         apercu.append(li);
       });
+      // Sans photo actuelle, la première nouvelle photo devient la photo principale.
+      if (!actuelles || !actuelles.querySelector('[data-vignette]:not(.vignette--a-supprimer)')) marquerPrincipale(apercu);
+      else apercu.querySelectorAll('.vignette--principale').forEach((li) => li.classList.remove('vignette--principale'));
+      form.querySelector<HTMLElement>('[data-aide-nouvelles]')!.hidden = !peutModifierFichiers || fichiers.length < 1;
+      // Un champ désactivé n'envoie rien : on ne le désactive que s'il est vide et qu'il n'y a plus de place.
+      champ.disabled = fichiers.length === 0 && max <= 0;
+      synchroniser();
+    };
+
+    champ.addEventListener('change', () => {
+      erreurPhotos.textContent = '';
+      const choisis = Array.from(champ.files ?? []);
+      // Un nouveau choix s'ajoute aux photos déjà sélectionnées (au lieu de les remplacer).
+      fichiers = peutModifierFichiers ? [...fichiers, ...choisis] : choisis;
+      rendrePhotos();
+    });
+    apercu.addEventListener('click', (e) => {
+      const bouton = (e.target as HTMLElement).closest('[data-retirer]');
+      const li = bouton?.closest<HTMLLIElement>('[data-vignette]');
+      if (!li) return;
+      fichiers.splice(Number(li.dataset.index), 1);
+      erreurPhotos.textContent = '';
+      rendrePhotos();
+      annonce.textContent = `Photo retirée. ${fichiers.length} nouvelle(s) photo(s) sélectionnée(s).`;
+      champ.focus();
+    });
+    rendreTriable(apercu, () => {
+      // Nouvel ordre lu dans la page, puis liste en mémoire et champ fichier remis à jour.
+      const ordre = Array.from(apercu.querySelectorAll<HTMLLIElement>('[data-vignette]')).map((li) => Number(li.dataset.index));
+      fichiers = ordre.map((i) => fichiers[i]);
+      rendrePhotos();
     });
 
     /* ---------- Prix réduit : le champ « Prix avant » n'apparaît que si la case est cochée ---------- */
@@ -515,21 +684,99 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
     background: var(--color-fond);
     font: inherit;
   }
-  .photos-actuelles,
-  .apercu-photos {
+  /* ---------- Vignettes de photos (tri par glisser-déposer) ---------- */
+  .vignettes {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
     list-style: none;
-    margin: 0;
+    margin: 0 0 var(--space-2);
     padding: 0;
   }
-  .photos-actuelles img,
-  .apercu-photos :global(img) {
+  .vignettes:empty {
+    display: none;
+  }
+  .vignettes :global(.vignette) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     width: 160px;
-    height: 120px;
+    padding: 4px;
+    border: var(--border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    font-size: var(--fs-small);
+    user-select: none;
+  }
+  .vignettes :global(.vignette img) {
+    display: block;
+    width: 100%;
+    height: 114px;
     object-fit: cover;
     border-radius: var(--radius-button);
+    cursor: grab;
+    /* Sur écran tactile, le doigt déplace la photo au lieu de faire défiler la page. */
+    touch-action: none;
+  }
+  .vignettes :global(.vignette--glissee) {
+    opacity: 0.6;
+    border-color: var(--color-jaune-soutenu);
+    box-shadow: var(--shadow-card-hover);
+  }
+  .vignettes :global(.vignette--glissee img) {
+    cursor: grabbing;
+  }
+  /* Étiquette « Photo principale » sur la première vignette. */
+  .vignettes :global(.vignette--principale)::before {
+    content: 'Photo principale';
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--color-jaune);
+    color: var(--color-on-primary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .vignettes :global(.vignette--a-supprimer img) {
+    opacity: 0.35;
+  }
+  .vignettes :global(.vignette__actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .vignettes :global(.vignette__bouton) {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: var(--border);
+    border-radius: var(--radius-button);
+    background: var(--color-blanc);
+    color: var(--color-texte);
+    cursor: pointer;
+  }
+  .vignettes :global(.vignette__bouton[hidden]) {
+    display: none;
+  }
+  .vignettes :global(.vignette__bouton:hover) {
+    border-color: var(--color-texte);
+  }
+  .vignettes :global(.vignette__bouton--retirer) {
+    margin-left: auto;
+    color: var(--color-erreur);
+  }
+  .vignettes :global(.vignette__supprimer) {
+    min-height: 44px;
+  }
+  .aide--tri[hidden] {
+    display: none;
   }
   .bloc--verification {
     border-left: 4px solid var(--color-succes);
@@ -570,12 +817,6 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
   }
   .apercu-video[hidden] {
     display: none;
-  }
-  .apercu-photos :global(li) {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: var(--fs-small);
   }
   .formulaire-publication__actions {
     display: flex;

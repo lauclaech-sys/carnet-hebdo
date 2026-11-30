@@ -76,3 +76,19 @@ export async function supprimerFichiersPhoto(fichier: string): Promise<void> {
     (Object.keys(TAILLES) as Taille[]).map((t) => rm(join(dossierPhotos, `${fichier}-${t}.webp`), { force: true })),
   );
 }
+
+/**
+ * Enregistre l'ordre choisi pour les photos d'une publication (la première est la photo
+ * principale). Les identifiants inconnus sont ignorés ; les photos absentes de la liste
+ * passent après, dans leur ordre actuel. Les rangs sont renumérotés à partir de 0.
+ */
+export function ordonnerPhotos(publicationId: number, idsDansLOrdre: number[]): void {
+  const actuelles = db()
+    .prepare('SELECT id FROM photos WHERE publication_id = ? ORDER BY ordre, id')
+    .all(publicationId) as Array<{ id: number }>;
+  const connues = new Set(actuelles.map((p) => p.id));
+  const choisies = [...new Set(idsDansLOrdre.filter((id) => connues.has(id)))];
+  const reste = actuelles.map((p) => p.id).filter((id) => !choisies.includes(id));
+  const maj = db().prepare('UPDATE photos SET ordre = ? WHERE id = ? AND publication_id = ?');
+  [...choisies, ...reste].forEach((id, rang) => maj.run(rang, id, publicationId));
+}

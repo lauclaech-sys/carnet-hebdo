@@ -4,7 +4,7 @@ import FormulairePublication from '../../../components/publication/FormulairePub
 import BadgeStatut from '../../../components/ui/BadgeStatut.astro';
 import { arbreCategories, categoriesClassables, listerVilles } from '../../../lib/referentiel';
 import { modifierPublication, parId, photosDe } from '../../../lib/publications';
-import { ajouterPhotos, MAX_PHOTOS, supprimerPhoto, verifierFichier } from '../../../lib/photos';
+import { ajouterPhotos, MAX_PHOTOS, ordonnerPhotos, supprimerPhoto, verifierFichier } from '../../../lib/photos';
 import { enregistrerVideo, supprimerVideo, verifierVideo, videoDe } from '../../../lib/videos';
 import { lireFormulairePublication } from '../../../lib/validation';
 import { fichiersEnvoyes, redirigerApresEnvoi } from '../../../lib/reponses';
@@ -73,6 +73,8 @@ if (Astro.request.method === 'POST') {
         : undefined;
     modifierPublication(p.id, resultat.donnees, statutApres);
     for (const id of aSupprimer) await supprimerPhoto(id, p.id);
+    // Ordre choisi par glisser-déposer : renumérote avant d'ajouter les nouvelles photos à la suite.
+    ordonnerPhotos(p.id, form.getAll('ordre_photo').map(Number));
     await ajouterPhotos(p.id, fichiers);
     if (fichierVideo && nouvelleVideo && !('erreur' in nouvelleVideo)) {
       await enregistrerVideo(p.id, fichierVideo, nouvelleVideo.duree, nouvelleVideo.contenu);
