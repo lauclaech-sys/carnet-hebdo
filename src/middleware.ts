@@ -20,6 +20,17 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
 
   if (!origineAutorisee(ctx.request, ctx.url, ctx.site)) {
+    // Trace pour le diagnostic (aucune donnée personnelle : seulement le chemin et les hôtes en jeu).
+    const h = ctx.request.headers;
+    console.warn(
+      `[403 origine] ${ctx.request.method} ${ctx.url.pathname} origin=${h.get('origin') ?? '-'} referer-host=${(() => {
+        try {
+          return new URL(h.get('referer') ?? '').host;
+        } catch {
+          return '-';
+        }
+      })()} host=${h.get('host') ?? '-'} x-forwarded-host=${h.get('x-forwarded-host') ?? '-'}`,
+    );
     return new Response('Envoi de formulaire refusé : origine non autorisée.', {
       status: 403,
       headers: { 'content-type': 'text/plain; charset=utf-8' },
