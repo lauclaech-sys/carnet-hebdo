@@ -495,3 +495,49 @@ export function completerCategories12(base: DatabaseSync): void {
   const majDescription = base.prepare('UPDATE categories SET description = ? WHERE slug = ?');
   for (const [slug, d] of Object.entries(MOTS_CLES_12)) majDescription.run(d, slug);
 }
+
+/* -------------------------------------------------------------------------- */
+/* Migration 14 : batteries et chargeurs, sécurité auto, beauté et coiffure     */
+/* -------------------------------------------------------------------------- */
+
+const AJOUTS_14: Record<string, SousCategorie[]> = {
+  vehicules: [
+    {
+      nom: 'Batteries et chargeurs',
+      description: 'Batteries auto et moto, chargeurs de batterie, chargeur à impulsion universel, booster, câbles de démarrage',
+    },
+    {
+      nom: 'Équipements de sécurité et outillage auto',
+      description: 'Triangle de signalisation, gilet de sécurité, clé de roue (clé en croix), cric, extincteur, trousse de secours',
+    },
+  ],
+  mode: [
+    {
+      nom: 'Beauté, coiffure et soins',
+      usage: 'tous',
+      description: 'Brosse rotative, brosse soufflante, sèche-cheveux, lisseur, fer à boucler, tondeuse, produits de beauté et parfums',
+    },
+  ],
+};
+
+export function completerCategories14(base: DatabaseSync): void {
+  const trouver = base.prepare('SELECT id, ordre, usage FROM categories WHERE slug = ?');
+  const maxOrdre = base.prepare('SELECT MAX(ordre) AS m FROM categories WHERE parent_id = ?');
+  const inserer = base.prepare(
+    'INSERT INTO categories (slug, nom, description, usage, ordre, parent_id, active) VALUES (?, ?, ?, ?, ?, ?, 1)',
+  );
+  for (const [slugParent, enfants] of Object.entries(AJOUTS_14)) {
+    const parent = trouver.get(slugParent) as { id: number; ordre: number; usage: Usage } | undefined;
+    if (!parent) continue;
+    let ordre = ((maxOrdre.get(parent.id) as { m: number | null }).m ?? parent.ordre) + 1;
+    for (const e of enfants) {
+      const slug = e.slug ?? slugifier(e.nom);
+      if (trouver.get(slug)) continue;
+      inserer.run(slug, e.nom, e.description ?? null, e.usage ?? parent.usage, ordre++, parent.id);
+    }
+  }
+  // Les pièces auto renvoient désormais vers ces nouvelles sous-catégories pour la sécurité et les batteries.
+  base
+    .prepare('UPDATE categories SET description = ? WHERE slug = ?')
+    .run('Autres pièces et accessoires auto et moto : rétroviseurs, phares, filtres, housses, tapis', 'pieces-et-accessoires-auto-moto');
+}

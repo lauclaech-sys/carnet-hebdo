@@ -7,7 +7,7 @@
  * migration déjà déployée). Une migration est soit du SQL, soit une fonction.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { ajouterRubrique, appliquerArborescence, completerCategories, completerCategories12, RUBRIQUE_BEBE } from './arborescence';
+import { ajouterRubrique, appliquerArborescence, completerCategories, completerCategories12, completerCategories14, RUBRIQUE_BEBE } from './arborescence';
 
 export type Migration = string | ((base: DatabaseSync) => void);
 
@@ -329,4 +329,9 @@ export const MIGRATIONS: Migration[] = [
   );
   CREATE INDEX idx_evaluations_annonceur ON evaluations(annonceur_id);
   `,
+
+  /* ------------------------------------------------------------------ */
+  /* 14 — Batteries et chargeurs, sécurité auto, beauté et coiffure       */
+  /* ------------------------------------------------------------------ */
+  (base) => completerCategories14(base),
 ];
