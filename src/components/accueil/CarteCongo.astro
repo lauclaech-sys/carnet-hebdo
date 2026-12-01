@@ -50,17 +50,17 @@ const reperes = villes
       aria-hidden="true"
       focusable="false"
     >
-      <path d={CARTE_CONGO.trace} class="carte-congo__pays"></path>
+      <path d={CARTE_CONGO.trace} class="carte-congo__pays" pathLength="1"></path>
     </svg>
 
     {
-      reperes.map((v) => (
+      reperes.map((v, i) => (
         <button
           type="submit"
           name="ville"
           value={v.slug}
           class:list={['repere', `repere--${v.position}`]}
-          style={`left: ${v.gauche.toFixed(2)}%; top: ${v.haut.toFixed(2)}%`}
+          style={`left: ${v.gauche.toFixed(2)}%; top: ${v.haut.toFixed(2)}%; --i: ${i}`}
           aria-pressed="false"
           data-ville={v.slug}
         >
@@ -176,5 +176,61 @@ const reperes = villes
   .repere[aria-pressed='true'] .repere__nom {
     background: var(--color-noir);
     color: var(--color-jaune);
+  }
+
+  /* ---------- Animations : le pays se dessine, puis les villes apparaissent et pulsent ---------- */
+  @keyframes trace-pays {
+    from {
+      stroke-dashoffset: 1;
+      fill-opacity: 0;
+    }
+    70% {
+      stroke-dashoffset: 0;
+      fill-opacity: 0;
+    }
+    to {
+      stroke-dashoffset: 0;
+      fill-opacity: 1;
+    }
+  }
+  .carte-congo__pays {
+    stroke-dasharray: 1;
+    animation: trace-pays 1.8s ease-in-out 0.4s both;
+  }
+  @keyframes arrivee-repere {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .repere {
+    animation: arrivee-repere 0.4s ease-out both;
+    animation-delay: calc(1.6s + var(--i, 0) * 0.1s);
+  }
+  /* Onde qui part du point, comme un radar ; décalée d'une ville à l'autre. */
+  @keyframes onde-repere {
+    from {
+      opacity: 0.8;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.8);
+    }
+  }
+  .repere__point::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 2px solid var(--color-jaune-soutenu);
+    pointer-events: none;
+    animation: onde-repere 2.4s ease-out infinite;
+    animation-delay: calc(2.4s + var(--i, 0) * 0.3s);
+    opacity: 0;
   }
 </style>

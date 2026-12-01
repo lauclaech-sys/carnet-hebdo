@@ -83,7 +83,7 @@ const etapes = [
         <h2 id="titre-categories">Rubriques</h2>
         <a href="/annonces">Toutes les annonces</a>
       </div>
-      <ul class="categories">
+      <ul class="categories" data-cascade>
         {
           categoriesAnnonces.map((c) => (
             <li>
@@ -91,7 +91,7 @@ const etapes = [
                 <span class="categorie__nom">{c.nom}</span>
                 <span class="categorie__detail">{c.description}</span>
                 <span class="categorie__compte">
-                  {compteurs.get(c.id) ?? 0} annonce{(compteurs.get(c.id) ?? 0) > 1 ? 's' : ''}
+                  <span data-compteur={compteurs.get(c.id) ?? 0}>{compteurs.get(c.id) ?? 0}</span> annonce{(compteurs.get(c.id) ?? 0) > 1 ? 's' : ''}
                 </span>
               </a>
             </li>
@@ -109,7 +109,7 @@ const etapes = [
       </div>
       {
         annonces.length ? (
-          <ul class="grille-cartes grille-cartes--4">
+          <ul class="grille-cartes grille-cartes--4" data-cascade>
             {annonces.map((p, i) => (
               <li>
                 <CartePublication publication={p} favori={favoris.has(p.id)} prioritaire={i < 2} />
@@ -131,7 +131,7 @@ const etapes = [
       </div>
       {
         bonsPlans.length ? (
-          <ul class="grille-cartes grille-cartes--4">
+          <ul class="grille-cartes grille-cartes--4" data-cascade>
             {bonsPlans.map((p) => (
               <li>
                 <CartePublication publication={p} favori={favoris.has(p.id)} />
@@ -148,7 +148,7 @@ const etapes = [
   <section class="section section--blanche" aria-labelledby="titre-etapes">
     <div class="conteneur">
       <h2 id="titre-etapes">Comment ça marche ?</h2>
-      <ol class="etapes">
+      <ol class="etapes" data-cascade>
         {
           etapes.map((e, i) => (
             <li class="etape">
@@ -293,3 +293,94 @@ const etapes = [
     gap: var(--space-2);
   }
 </style>
+
+<style>
+  /* ---------- Animations de l'accueil (coupées si « réduire les animations » est activé) ---------- */
+
+  /* 1. Ouverture du haut de page : titre, slogan, recherche puis carte apparaissent l'un après l'autre. */
+  @keyframes apparition {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .accueil-intro h1,
+  .accueil-slogan,
+  .accueil-recherche,
+  .accueil-carte {
+    animation: apparition 0.6s ease-out both;
+  }
+  .accueil-slogan { animation-delay: 0.12s; }
+  .accueil-recherche { animation-delay: 0.24s; }
+  .accueil-carte { animation-delay: 0.36s; }
+
+  /* 5. Cascade : les éléments des listes apparaissent au défilement, un peu décalés les uns des autres.
+     La classe n'est posée que par le script : sans JavaScript, tout reste visible. */
+  :global([data-cascade] > li.a-reveler) {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.5s ease-out;
+    transition-delay: var(--delai, 0s);
+  }
+  :global([data-cascade] > li.a-reveler.est-revele) {
+    opacity: 1;
+    transform: none;
+  }
+</style>
+
+<script>
+  const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (!mouvementReduit && 'IntersectionObserver' in window) {
+    /* 5. Cascade au défilement */
+    const observateurCascade = new IntersectionObserver(
+      (entrees) => {
+        for (const e of entrees) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('est-revele');
+          observateurCascade.unobserve(e.target);
+        }
+      },
+      { rootMargin: '0px 0px -40px 0px' },
+    );
+    document.querySelectorAll<HTMLElement>('[data-cascade]').forEach((liste) => {
+      Array.from(liste.children).forEach((li, i) => {
+        const el = li as HTMLElement;
+        // Décalage par colonne (4 au maximum) pour que chaque rangée arrive en vague.
+        el.style.setProperty('--delai', `${(i % 4) * 0.08}s`);
+        el.classList.add('a-reveler');
+        observateurCascade.observe(el);
+      });
+    });
+
+    /* 4. Compteurs des rubriques : défilent de 0 au nombre réel quand ils deviennent visibles. */
+    const animerCompteur = (el: HTMLElement) => {
+      const cible = Number(el.dataset.compteur);
+      if (!Number.isFinite(cible) || cible <= 0) return;
+      const duree = 900;
+      const debut = performance.now();
+      const etape = (t: number) => {
+        const p = Math.min(1, (t - debut) / duree);
+        const adouci = 1 - Math.pow(1 - p, 3);
+        el.textContent = String(Math.round(cible * adouci));
+        if (p < 1) requestAnimationFrame(etape);
+      };
+      el.textContent = '0';
+      requestAnimationFrame(etape);
+    };
+    const observateurCompteurs = new IntersectionObserver((entrees) => {
+      for (const e of entrees) {
+        if (!e.isIntersecting) continue;
+        animerCompteur(e.target as HTMLElement);
+        observateurCompteurs.unobserve(e.target);
+      }
+    });
+    document.querySelectorAll<HTMLElement>('[data-compteur]').forEach((el) => observateurCompteurs.observe(el));
+  }
+</script>

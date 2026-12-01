@@ -65,7 +65,7 @@ const actif = (href: string) => chemin === href || chemin.startsWith(href + '/')
             </a>
           )
         }
-        <a href="/publier" class="bouton bouton--principal">
+        <a href="/publier" class="bouton bouton--principal entete__publier">
           <Icone nom="ajouter" />
           Publier une annonce
         </a>
@@ -204,5 +204,23 @@ const actif = (href: string) => chemin === href || chemin.startsWith(href + '/')
       flex-direction: column;
       align-items: stretch;
     }
+  }
+
+  /* Accueil : le bouton « Publier » émet une onde jaune toutes les 4 secondes pour inviter à publier. */
+  @keyframes onde-publier {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-jaune) 80%, transparent);
+    }
+    45%,
+    100% {
+      box-shadow: 0 0 0 14px color-mix(in srgb, var(--color-jaune) 0%, transparent);
+    }
+  }
+  :global(.page-accueil) .entete__publier {
+    animation: onde-publier 4s ease-out 2.5s infinite;
+  }
+  :global(.page-accueil) .entete__publier:hover,
+  :global(.page-accueil) .entete__publier:focus-visible {
+    animation: none;
   }
 </style>

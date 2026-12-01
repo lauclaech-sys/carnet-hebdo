@@ -162,7 +162,15 @@ const lien = urlPublication(p);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
     overflow: hidden;
-    transition: box-shadow 0.15s;
+    transition:
+      box-shadow 0.2s,
+      transform 0.2s;
+  }
+  /* Légère montée au survol (souris uniquement, pas sur écran tactile). */
+  @media (hover: hover) {
+    .carte:hover {
+      transform: translateY(-4px);
+    }
   }
   .carte:hover {
     box-shadow: var(--shadow-card-hover);
