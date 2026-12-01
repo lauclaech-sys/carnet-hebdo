@@ -541,3 +541,35 @@ export function completerCategories14(base: DatabaseSync): void {
     .prepare('UPDATE categories SET description = ? WHERE slug = ?')
     .run('Autres pièces et accessoires auto et moto : rétroviseurs, phares, filtres, housses, tapis', 'pieces-et-accessoires-auto-moto');
 }
+
+/* -------------------------------------------------------------------------- */
+/* Migration 15 : matériel professionnel de boulangerie et de restauration      */
+/* -------------------------------------------------------------------------- */
+
+const AJOUTS_15: Record<string, SousCategorie[]> = {
+  'fonds-de-commerce': [
+    {
+      nom: 'Matériel professionnel de boulangerie et restauration',
+      description:
+        'Pétrin, pétrin industriel professionnel, mélangeur à pâte, batteur, four de boulangerie, laminoir, façonneuse, friteuse, chambre froide',
+    },
+  ],
+};
+
+export function completerCategories15(base: DatabaseSync): void {
+  const trouver = base.prepare('SELECT id, ordre, usage FROM categories WHERE slug = ?');
+  const maxOrdre = base.prepare('SELECT MAX(ordre) AS m FROM categories WHERE parent_id = ?');
+  const inserer = base.prepare(
+    'INSERT INTO categories (slug, nom, description, usage, ordre, parent_id, active) VALUES (?, ?, ?, ?, ?, ?, 1)',
+  );
+  for (const [slugParent, enfants] of Object.entries(AJOUTS_15)) {
+    const parent = trouver.get(slugParent) as { id: number; ordre: number; usage: Usage } | undefined;
+    if (!parent) continue;
+    let ordre = ((maxOrdre.get(parent.id) as { m: number | null }).m ?? parent.ordre) + 1;
+    for (const e of enfants) {
+      const slug = e.slug ?? slugifier(e.nom);
+      if (trouver.get(slug)) continue;
+      inserer.run(slug, e.nom, e.description ?? null, e.usage ?? parent.usage, ordre++, parent.id);
+    }
+  }
+}
