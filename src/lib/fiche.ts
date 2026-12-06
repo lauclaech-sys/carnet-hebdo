@@ -52,6 +52,7 @@ export function chargerFiche(Astro: AstroGlobal, type: TypePublication) {
     validFrom: isoDate(p.publie_le ?? p.cree_le),
     ...(p.prix !== null && { price: p.prix, priceCurrency: 'XAF' }),
     ...(p.date_fin && { validThrough: p.date_fin }),
+    ...(p.date_limite && { validThrough: p.date_limite }),
     ...(image && { image: new URL(image, Astro.site ?? Astro.url).href }),
     ...(p.enseigne && { offeredBy: { '@type': 'Organization', name: p.enseigne } }),
   };

@@ -2,6 +2,7 @@ import type { DonneesPublication } from './publications';
 import type { Categorie, TypePublication, Utilisateur, Ville } from './types';
 import { emailValide, normaliserTelephone, telephoneValide } from './auth';
 import { aujourdhui } from '../utils/format';
+import { SLUGS_DATE_LIMITE } from './dateLimite';
 
 export type Erreurs = Record<string, string>;
 
@@ -30,7 +31,7 @@ export function lireFormulairePublication(form: FormData, categories: Categorie[
   const erreurs: Erreurs = {};
   const champs = [
     'type', 'nature', 'categorie', 'ville', 'quartier', 'titre', 'description', 'prix', 'prix_a_debattre', 'prix_reduit', 'prix_avant',
-    'enseigne', 'avantage', 'conditions', 'lien', 'date_fin', 'contact_telephone', 'contact_whatsapp', 'contact_email', 'demande_verification',
+    'enseigne', 'avantage', 'conditions', 'lien', 'date_fin', 'date_limite', 'contact_telephone', 'contact_whatsapp', 'contact_email', 'demande_verification',
   ];
   const valeurs = Object.fromEntries(champs.map((c) => [c, texte(form, c)]));
 
@@ -68,6 +69,13 @@ export function lireFormulairePublication(form: FormData, categories: Categorie[
     }
   }
 
+  // Date limite de candidature : seulement pour les offres d'emploi.
+  const avecDateLimite = !bonPlan && !!categorie && SLUGS_DATE_LIMITE.has(categorie.slug);
+  if (avecDateLimite && valeurs.date_limite) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(valeurs.date_limite)) erreurs.date_limite = 'Date invalide.';
+    else if (valeurs.date_limite < aujourdhui()) erreurs.date_limite = 'La date limite ne peut pas être passée.';
+  }
+
   if (valeurs.lien && !/^https?:\/\/[^\s]+\.[^\s]+$/.test(valeurs.lien)) {
     erreurs.lien = 'Le lien doit commencer par https:// ou http://.';
   }
@@ -101,6 +109,7 @@ export function lireFormulairePublication(form: FormData, categories: Categorie[
       conditions: valeurs.conditions || null,
       lien: valeurs.lien || null,
       date_fin: bonPlan ? valeurs.date_fin || null : null,
+      date_limite: avecDateLimite ? valeurs.date_limite || null : null,
       contact_telephone: tel ? normaliserTelephone(tel) : null,
       contact_whatsapp: wa ? normaliserTelephone(wa) : null,
       contact_email: mail || null,

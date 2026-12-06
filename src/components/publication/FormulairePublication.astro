@@ -79,6 +79,12 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
       </select>
     </Champ>
 
+    <div data-bloc-date-limite>
+      <Champ id="date_limite" libelle="Date limite de candidature" type="date" valeur={v.date_limite} min={aujourdhui()}
+        aide="Pour les offres d’emploi, facultative. L’annonce sera retirée du site 2 jours après cette date."
+        erreur={erreurs.date_limite} />
+    </div>
+
     <Champ id="titre" libelle="Titre" valeur={v.titre} obligatoire maxlength={90} minlength={5}
       aide="Soyez précis : « Studio meublé à Moungali » plutôt que « À louer »." erreur={erreurs.titre} />
 
@@ -326,7 +332,20 @@ const err = (nom: string) => (erreurs[nom] ? { 'aria-invalid': 'true' as const, 
         g.disabled = vide;
       });
       if (enseigne) enseigne.required = type === 'bon_plan';
+      appliquerDateLimite();
     };
+
+    /* ---------- Date limite : seulement pour les offres d'emploi ---------- */
+    const blocDateLimite = form.querySelector<HTMLElement>('[data-bloc-date-limite]');
+    function appliquerDateLimite() {
+      if (!blocDateLimite) return;
+      const choisie = select.selectedOptions[0];
+      const avec = !!choisie && 'dateLimite' in choisie.dataset && !choisie.disabled;
+      blocDateLimite.hidden = !avec;
+      const champDate = blocDateLimite.querySelector<HTMLInputElement>('input');
+      if (champDate) champDate.disabled = !avec;
+    }
+    select.addEventListener('change', appliquerDateLimite);
     radios.forEach((r) => r.addEventListener('change', appliquerType));
     appliquerType();
 

@@ -6,6 +6,7 @@
  *   (ou les rubriques sans sous-catégorie) sont proposées.
  */
 import type { Rubrique } from '../../lib/types';
+import { SLUGS_DATE_LIMITE } from '../../lib/dateLimite';
 
 interface Props {
   rubriques: Rubrique[];
@@ -32,7 +33,8 @@ const val = (c: { slug: string; id: number }) => (mode === 'filtre' ? c.slug : S
           </option>
         )}
         {r.enfants.map((c) => (
-          <option value={val(c)} selected={val(c) === valeur} data-usage={c.usage} data-mots={c.description ?? undefined}>
+          <option value={val(c)} selected={val(c) === valeur} data-usage={c.usage} data-mots={c.description ?? undefined}
+            data-date-limite={SLUGS_DATE_LIMITE.has(c.slug) ? '' : undefined}>
             {c.nom}
           </option>
         ))}

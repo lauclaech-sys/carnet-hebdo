@@ -82,6 +82,8 @@ export interface Publication {
   conditions: string | null;
   lien: string | null;
   date_fin: string | null;
+  /** Date limite de candidature (offres d’emploi), AAAA-MM-JJ. */
+  date_limite: string | null;
   contact_telephone: string | null;
   contact_whatsapp: string | null;
   contact_email: string | null;

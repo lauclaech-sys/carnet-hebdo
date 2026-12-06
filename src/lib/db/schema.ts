@@ -339,4 +339,12 @@ export const MIGRATIONS: Migration[] = [
   /* 15 — Matériel professionnel de boulangerie et restauration           */
   /* ------------------------------------------------------------------ */
   (base) => completerCategories15(base),
+
+  /* ------------------------------------------------------------------ */
+  /* 16 — Date limite de candidature des offres d’emploi                  */
+  /* ------------------------------------------------------------------ */
+  `
+  ALTER TABLE publications ADD COLUMN date_limite TEXT;
+  CREATE INDEX idx_publications_date_limite ON publications(date_limite) WHERE date_limite IS NOT NULL;
+  `,
 ];

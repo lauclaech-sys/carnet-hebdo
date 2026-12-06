@@ -12,6 +12,7 @@ import BoutonFavori from '../ui/BoutonFavori.astro';
 import PhotoParDefaut from '../ui/PhotoParDefaut.astro';
 import Icone from '../ui/Icone.astro';
 import PrixBarre from '../ui/PrixBarre.astro';
+import { candidaturesCloses } from '../../lib/dateLimite';
 
 interface Props {
   publication: Publication;
@@ -27,6 +28,7 @@ const bonPlan = p.type === 'bon_plan';
 /** Badge vert « Vérifiée » : vérification de l'équipe, sur une annonce en ligne. */
 const verifiee = p.verification === 'verifiee' && p.statut === 'publiee';
 const expiree = estExpiree(p.date_fin);
+const closes = candidaturesCloses(p.date_limite);
 const datePub = p.publie_le ?? p.cree_le;
 const nouveau = Date.now() - versDate(datePub).getTime() < 2 * 86_400_000;
 const Titre = niveauTitre === 2 ? 'h2' : 'h3';
@@ -126,6 +128,16 @@ const lien = urlPublication(p);
             <span>
               <span class="visuellement-cache">Publiée </span>
               <time datetime={isoDate(datePub)}>{formatDateRelative(datePub)}</time>
+            </span>
+          </li>
+        )
+      }
+      {
+        !bonPlan && p.date_limite && (
+          <li class:list={['carte__limite', { 'carte__limite--close': closes }]}>
+            <Icone nom="horloge" taille={16} />
+            <span>
+              {closes ? 'Candidatures closes le' : 'Postuler avant le'} <time datetime={p.date_limite}>{formatDate(p.date_limite)}</time>
             </span>
           </li>
         )
@@ -286,6 +298,13 @@ const lien = urlPublication(p);
     display: flex;
     align-items: center;
     gap: 4px;
+  }
+  .carte__limite {
+    color: var(--color-text);
+    font-weight: 500;
+  }
+  .carte__limite--close {
+    color: var(--color-erreur);
   }
   /* Bouton favori en haut à droite de la photo, au-dessus du lien étendu */
   /* Badge vert en haut à droite de la photo ; le cœur des favoris passe juste dessous. */

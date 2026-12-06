@@ -19,6 +19,7 @@ import { urlVideo, type Video } from '../../lib/videos';
 import { urlPhoto } from '../../lib/photos';
 import EtoilesNote from '../ui/EtoilesNote.astro';
 import type { NoteAnnonceur } from '../../lib/evaluations';
+import { candidaturesCloses, DELAI_RETRAIT_JOURS } from '../../lib/dateLimite';
 
 interface Props {
   publication: Publication;
@@ -38,6 +39,7 @@ interface Props {
 const { publication: p, photos, video, similaires, favoris, estAuteur, flash, note, maNote, connecte } = Astro.props;
 const ETOILE = 'M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z';
 const bonPlan = p.type === 'bon_plan';
+const closes = candidaturesCloses(p.date_limite);
 const expiree = estExpiree(p.date_fin);
 const rubrique = bonPlan ? { href: '/bons-plans', nom: 'Bons plans' } : { href: '/annonces', nom: 'Annonces' };
 const datePub = p.publie_le ?? p.cree_le;
@@ -67,7 +69,9 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
           <strong>Statut : {LIBELLES_STATUT[p.statut]}.</strong>{' '}
           {p.statut === 'en_attente' && 'Cette publication sera visible de tous après validation par l’équipe.'}
           {p.statut === 'brouillon' && 'Cette publication n’est pas encore soumise.'}
-          {p.statut === 'cloturee' && 'L’annonceur a clôturé cette publication.'}
+          {p.statut === 'cloturee' && (p.date_limite && closes
+            ? 'La date limite de candidature est dépassée : cette offre n’est plus disponible.'
+            : 'L’annonceur a clôturé cette publication.')}
           {p.statut === 'refusee' && (p.motif_refus ? `Motif : ${p.motif_refus}` : 'Cette publication n’a pas été acceptée.')}
         </p>
       </div>
@@ -154,6 +158,16 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
                 ) : (
                   'Date de fin non précisée'
                 )}
+              </span>
+            </li>
+          )}
+          {!bonPlan && p.date_limite && (
+            <li class:list={['fiche__limite', { 'fiche__limite--close': closes }]}>
+              <Icone nom="horloge" />
+              <span>
+                {closes ? 'Candidatures closes depuis le' : 'Date limite de candidature :'}{' '}
+                <time datetime={p.date_limite}>{formatDate(p.date_limite)}</time>
+                {closes && p.statut === 'publiee' && ` — l’offre sera retirée ${DELAI_RETRAIT_JOURS} jours après cette date.`}
               </span>
             </li>
           )}
@@ -410,6 +424,12 @@ const motifs = Object.entries(MOTIFS_SIGNALEMENT).filter(([cle]) => bonPlan || c
 </script>
 
 <style>
+  .fiche__limite {
+    font-weight: 500;
+  }
+  .fiche__limite--close {
+    color: var(--color-erreur);
+  }
   .fiche {
     padding-top: var(--space-2);
   }

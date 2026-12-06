@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { basePrete } from './lib/db';
 import { COOKIE_SESSION, purgerSessions, utilisateurDeSession } from './lib/auth';
+import { cloturerOffresEchues } from './lib/dateLimite';
 import { origineAutorisee } from './lib/securite';
 
 /** Pages réservées aux membres connectés. */
@@ -48,6 +49,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   if (Date.now() - dernierepurge > 3_600_000) {
     dernierepurge = Date.now();
     purgerSessions();
+    // Retrait des offres d'emploi dont la date limite est dépassée depuis 2 jours.
+    const n = cloturerOffresEchues();
+    if (n > 0) console.info(`[date limite] ${n} offre(s) d'emploi clôturée(s) automatiquement.`);
   }
 
   const chemin = ctx.url.pathname;

@@ -197,6 +197,7 @@ export interface DonneesPublication {
   conditions: string | null;
   lien: string | null;
   date_fin: string | null;
+  date_limite: string | null;
   contact_telephone: string | null;
   contact_whatsapp: string | null;
   contact_email: string | null;
@@ -222,6 +223,7 @@ function valeurs(d: DonneesPublication) {
     conditions: bonPlan ? d.conditions : null,
     lien: d.lien,
     date_fin: bonPlan ? d.date_fin : null,
+    date_limite: bonPlan ? null : d.date_limite,
     contact_telephone: d.contact_telephone,
     contact_whatsapp: d.contact_whatsapp,
     contact_email: d.contact_email,
@@ -235,9 +237,9 @@ export function creerPublication(d: DonneesPublication, utilisateurId: number): 
     const r = db()
       .prepare(
         `INSERT INTO publications (slug, utilisateur_id, type, nature, categorie_id, ville_id, quartier, titre, description,
-          prix, prix_avant, prix_a_debattre, enseigne, avantage, conditions, lien, date_fin, contact_telephone, contact_whatsapp, contact_email, verification)
+          prix, prix_avant, prix_a_debattre, enseigne, avantage, conditions, lien, date_fin, date_limite, contact_telephone, contact_whatsapp, contact_email, verification)
          VALUES (:slug, :utilisateur_id, :type, :nature, :categorie_id, :ville_id, :quartier, :titre, :description,
-          :prix, :prix_avant, :prix_a_debattre, :enseigne, :avantage, :conditions, :lien, :date_fin, :contact_telephone, :contact_whatsapp, :contact_email, :verification)`,
+          :prix, :prix_avant, :prix_a_debattre, :enseigne, :avantage, :conditions, :lien, :date_fin, :date_limite, :contact_telephone, :contact_whatsapp, :contact_email, :verification)`,
       )
       .run({ ...valeurs(d), slug: `tmp-${crypto.randomUUID()}`, utilisateur_id: utilisateurId });
     const id = Number(r.lastInsertRowid);
@@ -255,7 +257,7 @@ export function modifierPublication(id: number, d: DonneesPublication, statutApr
     .prepare(
       `UPDATE publications SET type = :type, nature = :nature, categorie_id = :categorie_id, ville_id = :ville_id,
         quartier = :quartier, titre = :titre, description = :description, prix = :prix, prix_avant = :prix_avant, prix_a_debattre = :prix_a_debattre,
-        enseigne = :enseigne, avantage = :avantage, conditions = :conditions, lien = :lien, date_fin = :date_fin,
+        enseigne = :enseigne, avantage = :avantage, conditions = :conditions, lien = :lien, date_fin = :date_fin, date_limite = :date_limite,
         contact_telephone = :contact_telephone, contact_whatsapp = :contact_whatsapp, contact_email = :contact_email,
         -- Toute modification d'une annonce vérifiée demande une nouvelle vérification.
         verification = :verification, verifiee_le = NULL,
