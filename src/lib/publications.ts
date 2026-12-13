@@ -231,6 +231,14 @@ function valeurs(d: DonneesPublication) {
   };
 }
 
+/**
+ * Valeur SQL de la colonne `verification` : une publication de l'administrateur
+ * porte toujours la mention « Vérifiée » ; sinon, la demande de l'annonceur.
+ * Attend les paramètres `:utilisateur_id` (auteur) et `:verification`.
+ */
+const VERIFICATION_SELON_AUTEUR = `CASE WHEN (SELECT role FROM utilisateurs WHERE id = :utilisateur_id) = 'admin'
+          THEN 'verifiee' ELSE :verification END`;
+
 /** Crée une publication à l'état de brouillon (l'aperçu permet ensuite de la soumettre). */
 export function creerPublication(d: DonneesPublication, utilisateurId: number): Publication {
   return transaction(() => {
@@ -239,10 +247,12 @@ export function creerPublication(d: DonneesPublication, utilisateurId: number): 
         `INSERT INTO publications (slug, utilisateur_id, type, nature, categorie_id, ville_id, quartier, titre, description,
           prix, prix_avant, prix_a_debattre, enseigne, avantage, conditions, lien, date_fin, date_limite, contact_telephone, contact_whatsapp, contact_email, verification)
          VALUES (:slug, :utilisateur_id, :type, :nature, :categorie_id, :ville_id, :quartier, :titre, :description,
-          :prix, :prix_avant, :prix_a_debattre, :enseigne, :avantage, :conditions, :lien, :date_fin, :date_limite, :contact_telephone, :contact_whatsapp, :contact_email, :verification)`,
+          :prix, :prix_avant, :prix_a_debattre, :enseigne, :avantage, :conditions, :lien, :date_fin, :date_limite, :contact_telephone, :contact_whatsapp, :contact_email,
+          ${VERIFICATION_SELON_AUTEUR})`,
       )
       .run({ ...valeurs(d), slug: `tmp-${crypto.randomUUID()}`, utilisateur_id: utilisateurId });
     const id = Number(r.lastInsertRowid);
+    db().prepare(`UPDATE publications SET verifiee_le = datetime('now') WHERE id = ? AND verification = 'verifiee'`).run(id);
     db().prepare('UPDATE publications SET slug = ? WHERE id = ?').run(`${slugifier(d.titre) || 'publication'}-${id}`, id);
     return parId(id)!;
   });
@@ -259,11 +269,14 @@ export function modifierPublication(id: number, d: DonneesPublication, statutApr
         quartier = :quartier, titre = :titre, description = :description, prix = :prix, prix_avant = :prix_avant, prix_a_debattre = :prix_a_debattre,
         enseigne = :enseigne, avantage = :avantage, conditions = :conditions, lien = :lien, date_fin = :date_fin, date_limite = :date_limite,
         contact_telephone = :contact_telephone, contact_whatsapp = :contact_whatsapp, contact_email = :contact_email,
-        -- Toute modification d'une annonce vérifiée demande une nouvelle vérification.
-        verification = :verification, verifiee_le = NULL,
+        -- Toute modification d'une annonce vérifiée demande une nouvelle vérification,
+        -- sauf pour une publication de l'administrateur, qui reste toujours vérifiée.
+        verification = ${VERIFICATION_SELON_AUTEUR},
+        verifiee_le = CASE WHEN (SELECT role FROM utilisateurs WHERE id = publications.utilisateur_id) = 'admin'
+          THEN COALESCE(verifiee_le, datetime('now')) ELSE NULL END,
         modifie_le = datetime('now') WHERE id = :id`,
     )
-    .run({ ...valeurs(d), id });
+    .run({ ...valeurs(d), id, utilisateur_id: parId(id)?.utilisateur_id ?? 0 });
   if (statutApres) changerStatut(id, statutApres);
 }
 

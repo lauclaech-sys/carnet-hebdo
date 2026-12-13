@@ -347,4 +347,14 @@ export const MIGRATIONS: Migration[] = [
   ALTER TABLE publications ADD COLUMN date_limite TEXT;
   CREATE INDEX idx_publications_date_limite ON publications(date_limite) WHERE date_limite IS NOT NULL;
   `,
+
+  /* ------------------------------------------------------------------ */
+  /* 17 — Les publications de l'administrateur sont toujours vérifiées    */
+  /* ------------------------------------------------------------------ */
+  `
+  UPDATE publications
+     SET verification = 'verifiee', verifiee_le = COALESCE(verifiee_le, datetime('now'))
+   WHERE verification <> 'verifiee'
+     AND utilisateur_id IN (SELECT id FROM utilisateurs WHERE role = 'admin');
+  `,
 ];
